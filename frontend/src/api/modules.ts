@@ -304,6 +304,81 @@ export const wagesApi = {
   markPaid: (id: string, bankAccountId?: string) => apiClient.patch(`/wages/${id}/mark-paid`, { bankAccountId }).then((r) => r.data),
 };
 
+// ─────────────────────────────────────────────────────────────────────────
+// MANUAL WAGES / STATUTORIES — a separate, independent section of the
+// Wages page; never touches WageRecord or its approve/mark-paid workflow.
+// ─────────────────────────────────────────────────────────────────────────
+
+export interface ManualWageEntry {
+  id: string;
+  projectId: string;
+  project?: { id: string; projectName: string; projectNumber?: string | null };
+  month: number;
+  year: number;
+  costCode: string;
+  basicSalary: number;
+  netSalary: number;
+  grossSalary: number;
+  pt: number;
+  pfEmployee: number;
+  pfEmployer: number;
+  esicEmployee: number;
+  esicEmployer: number;
+  createdBy?: { id: string; name: string } | null;
+  updatedBy?: { id: string; name: string } | null;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface ManualWageEntryInput {
+  projectId: string;
+  month: number;
+  year: number;
+  costCode: string;
+  basicSalary: number;
+  netSalary: number;
+  grossSalary: number;
+  pt?: number;
+  pfEmployee?: number;
+  pfEmployer?: number;
+  esicEmployee?: number;
+  esicEmployer?: number;
+}
+
+export type ManualWageEntryUpdateInput = Partial<Omit<ManualWageEntryInput, 'projectId' | 'month' | 'year' | 'costCode'>>;
+
+export interface ManualWageEntryFilters {
+  projectId?: string;
+  month?: number;
+  year?: number;
+  costCode?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface ManualWageEntryTotals {
+  totalRecords: number;
+  totalBasicSalary: number;
+  totalNetSalary: number;
+  totalGrossSalary: number;
+  totalPt: number;
+  totalPfEmployee: number;
+  totalPfEmployer: number;
+  totalEsicEmployee: number;
+  totalEsicEmployer: number;
+}
+
+export const manualWagesApi = {
+  list: (params?: ManualWageEntryFilters) =>
+    apiClient
+      .get('/manual-wages', { params })
+      .then((r) => r.data as { data: ManualWageEntry[]; meta: { total: number; page: number; pageSize: number; totalPages: number } }),
+  totals: (params?: ManualWageEntryFilters) => apiClient.get('/manual-wages/totals', { params }).then((r) => r.data.data as ManualWageEntryTotals),
+  create: (payload: ManualWageEntryInput) => apiClient.post('/manual-wages', payload).then((r) => r.data.data as ManualWageEntry),
+  update: (id: string, payload: ManualWageEntryUpdateInput) => apiClient.put(`/manual-wages/${id}`, payload).then((r) => r.data.data as ManualWageEntry),
+  remove: (id: string) => apiClient.delete(`/manual-wages/${id}`).then(() => undefined),
+};
+
 // ── Project-wise Wages (template-driven) ──────────────────────────────
 
 export type WageColumnType = 'text' | 'number' | 'date';
