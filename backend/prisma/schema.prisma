@@ -1590,9 +1590,8 @@ model GoodsReceivedNoteItem {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
-  grn                    GoodsReceivedNote       @relation(fields: [grnId], references: [id], onDelete: Cascade)
-  costCode               CostCode?               @relation(fields: [costCodeId], references: [id])
-  gstPurchaseTransaction GstPurchaseTransaction?
+  grn      GoodsReceivedNote @relation(fields: [grnId], references: [id], onDelete: Cascade)
+  costCode CostCode?         @relation(fields: [costCodeId], references: [id])
 
   @@index([grnId])
   @@map("grn_items")
@@ -1738,12 +1737,11 @@ model BillingItem {
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
 
-  billingRecord       BillingRecord        @relation(fields: [billingRecordId], references: [id], onDelete: Cascade)
-  costCode            CostCode?            @relation(fields: [costCodeId], references: [id])
-  createdBy           User                 @relation("BillingItemCreatedBy", fields: [createdById], references: [id])
-  gstSalesTransaction GstSalesTransaction?
-  updatedBy           User?                @relation("BillingItemUpdatedBy", fields: [updatedById], references: [id])
-  payments            BillingPayment[]
+  billingRecord BillingRecord    @relation(fields: [billingRecordId], references: [id], onDelete: Cascade)
+  costCode      CostCode?        @relation(fields: [costCodeId], references: [id])
+  createdBy     User             @relation("BillingItemCreatedBy", fields: [createdById], references: [id])
+  updatedBy     User?            @relation("BillingItemUpdatedBy", fields: [updatedById], references: [id])
+  payments      BillingPayment[]
 
   @@index([billingRecordId])
   @@index([status])
@@ -2284,12 +2282,11 @@ model SubcontractorBill {
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
 
-  project                Project                           @relation(fields: [projectId], references: [id])
-  subcontractor          Subcontractor                     @relation(fields: [subcontractorId], references: [id])
-  createdBy              User                              @relation("SubcontractorBillCreatedBy", fields: [createdById], references: [id])
-  updatedBy              User?                             @relation("SubcontractorBillUpdatedBy", fields: [updatedById], references: [id])
-  payments               SubcontractorPaymentTransaction[]
-  gstPurchaseTransaction GstPurchaseTransaction?
+  project       Project                           @relation(fields: [projectId], references: [id])
+  subcontractor Subcontractor                     @relation(fields: [subcontractorId], references: [id])
+  createdBy     User                              @relation("SubcontractorBillCreatedBy", fields: [createdById], references: [id])
+  updatedBy     User?                             @relation("SubcontractorBillUpdatedBy", fields: [updatedById], references: [id])
+  payments      SubcontractorPaymentTransaction[]
 
   // Prevents the same subcontractor's invoice number from being entered
   // twice (req: "prevent duplicate invoice entries for the same
@@ -2729,10 +2726,9 @@ model GstSalesTransaction {
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
 
-  registration      GstRegistration @relation(fields: [registrationId], references: [id])
-  project           Project         @relation(fields: [projectId], references: [id])
-  costCode          CostCode?       @relation(fields: [costCodeId], references: [id])
-  sourceBillingItem BillingItem?    @relation(fields: [sourceBillingItemId], references: [id])
+  registration GstRegistration @relation(fields: [registrationId], references: [id])
+  project      Project         @relation(fields: [projectId], references: [id])
+  costCode     CostCode?       @relation(fields: [costCodeId], references: [id])
 
   @@index([registrationId])
   @@index([projectId])
@@ -2780,12 +2776,10 @@ model GstPurchaseTransaction {
   createdAt                 DateTime              @default(now())
   updatedAt                 DateTime              @updatedAt
 
-  registration            GstRegistration           @relation(fields: [registrationId], references: [id])
-  project                 Project                   @relation(fields: [projectId], references: [id])
-  costCode                CostCode?                 @relation(fields: [costCodeId], references: [id])
-  sourceGrnItem           GoodsReceivedNoteItem?    @relation(fields: [sourceGrnItemId], references: [id])
-  sourceSubcontractorBill SubcontractorBill?        @relation(fields: [sourceSubcontractorBillId], references: [id])
-  reconciliationRecords   GstReconciliationRecord[]
+  registration          GstRegistration           @relation(fields: [registrationId], references: [id])
+  project               Project                   @relation(fields: [projectId], references: [id])
+  costCode              CostCode?                 @relation(fields: [costCodeId], references: [id])
+  reconciliationRecords GstReconciliationRecord[]
 
   @@index([registrationId])
   @@index([projectId])

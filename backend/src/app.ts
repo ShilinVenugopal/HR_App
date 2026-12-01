@@ -47,6 +47,8 @@ import subcontractorsRoutes from './modules/subcontractors/subcontractors.routes
 import subcontractorPaymentsRoutes from './modules/subcontractorPayments/subcontractorPayments.routes';
 import bankAccountsRoutes from './modules/bankAccounts/bankAccounts.routes';
 import gstSettingsRoutes from './modules/gstSettings/gstSettings.routes';
+import gstSalesRoutes from './modules/gstSales/gstSales.routes';
+import gstPurchasesRoutes from './modules/gstPurchases/gstPurchases.routes';
 import bankTransactionsRoutes from './modules/bankTransactions/bankTransactions.routes';
 import bankReconciliationRoutes from './modules/bankReconciliation/bankReconciliation.routes';
 
@@ -115,6 +117,8 @@ api.use('/bank-accounts', bankAccountsRoutes);
 api.use('/bank-transactions', bankTransactionsRoutes);
 api.use('/bank-reconciliation', bankReconciliationRoutes);
 api.use('/gst', gstSettingsRoutes);
+api.use('/gst/sales', gstSalesRoutes);
+api.use('/gst/purchases', gstPurchasesRoutes);
 
 app.use(env.apiPrefix, api);
 

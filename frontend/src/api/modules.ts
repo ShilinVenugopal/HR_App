@@ -2288,3 +2288,191 @@ export const gstSettingsApi = {
   deactivateHead: (id: string) => apiClient.patch(`/gst/heads/${id}/deactivate`).then((r) => r.data.data as GstHead),
   activateHead: (id: string) => apiClient.patch(`/gst/heads/${id}/activate`).then((r) => r.data.data as GstHead),
 };
+
+// ─────────────────────────────────────────────────────────────────────────
+// GST MANAGEMENT — Output GST (Sales) register
+// ─────────────────────────────────────────────────────────────────────────
+
+export type GstSalesSourceType = 'AUTO_BILLING' | 'MANUAL' | 'EXCEL_IMPORT';
+export type GstTransactionStatus = 'ACTIVE' | 'CANCELLED_AT_SOURCE';
+
+export interface GstSalesTransaction {
+  id: string;
+  registrationId: string;
+  registration?: { id: string; gstin: string; legalName: string };
+  projectId: string;
+  project?: { id: string; projectName: string; projectNumber?: string | null };
+  costCodeId?: string | null;
+  costCode?: { id: string; code: string; name: string } | null;
+  gstMonth: number;
+  gstYear: number;
+  sourceType: GstSalesSourceType;
+  sourceBillingItemId?: string | null;
+  status: GstTransactionStatus;
+  invoiceNumber?: string | null;
+  invoiceDate?: string | null;
+  customerName?: string | null;
+  customerGstin?: string | null;
+  placeOfSupply?: string | null;
+  description?: string | null;
+  taxableAmount: string | number;
+  gstRate?: string | number | null;
+  cgstAmount: string | number;
+  sgstAmount: string | number;
+  igstAmount: string | number;
+  totalGstAmount: string | number;
+  invoiceTotal: string | number;
+  remarks?: string | null;
+  supportingDocUrl?: string | null;
+  createdAt: string;
+}
+
+export interface GstSalesInput {
+  registrationId: string;
+  projectId: string;
+  costCodeId?: string;
+  invoiceNumber: string;
+  invoiceDate: string;
+  customerName?: string;
+  customerGstin?: string;
+  placeOfSupply?: string;
+  description?: string;
+  taxableAmount: number;
+  gstRate?: number;
+  cgstAmount?: number;
+  sgstAmount?: number;
+  igstAmount?: number;
+  remarks?: string;
+  supportingDocUrl?: string;
+}
+
+export interface GstSalesFilters {
+  registrationId?: string;
+  projectId?: string;
+  costCodeId?: string;
+  gstMonth?: number;
+  gstYear?: number;
+  sourceType?: GstSalesSourceType;
+  status?: GstTransactionStatus;
+  page?: number;
+  pageSize?: number;
+  search?: string;
+}
+
+export interface GstSyncResult {
+  batchId: string;
+  total: number;
+  imported: number;
+  updated: number;
+  skipped: number;
+  failed: number;
+  cancelledAtSource: number;
+}
+
+export const gstSalesApi = {
+  list: (filters?: GstSalesFilters) =>
+    apiClient.get('/gst/sales', { params: filters }).then((r) => r.data as { data: GstSalesTransaction[]; meta: { total: number; page: number; pageSize: number; totalPages: number } }),
+  get: (id: string) => apiClient.get(`/gst/sales/${id}`).then((r) => r.data.data as GstSalesTransaction),
+  create: (payload: GstSalesInput) => apiClient.post('/gst/sales', payload).then((r) => r.data.data as GstSalesTransaction),
+  update: (id: string, payload: Partial<GstSalesInput>) => apiClient.put(`/gst/sales/${id}`, payload).then((r) => r.data.data as GstSalesTransaction),
+  updateReview: (id: string, payload: { remarks?: string; supportingDocUrl?: string }) =>
+    apiClient.patch(`/gst/sales/${id}/review`, payload).then((r) => r.data.data as GstSalesTransaction),
+  remove: (id: string) => apiClient.delete(`/gst/sales/${id}`),
+  sync: (registrationId: string) => apiClient.post('/gst/sales/sync', { registrationId }).then((r) => r.data.data as GstSyncResult),
+};
+
+// ─────────────────────────────────────────────────────────────────────────
+// GST MANAGEMENT — Input GST (Purchases) register
+// ─────────────────────────────────────────────────────────────────────────
+
+export type GstPurchaseSourceType = 'AUTO_GRN' | 'AUTO_SUBCONTRACTOR' | 'MANUAL' | 'EXCEL_IMPORT';
+export type GstPurchaseCategory = 'MATERIAL' | 'SERVICE' | 'SUBCONTRACTOR' | 'OTHER';
+export type GstItcEligibility = 'ELIGIBLE' | 'INELIGIBLE' | 'PARTIALLY_ELIGIBLE' | 'PENDING_VERIFICATION';
+export type GstDetailsStatus = 'COMPLETE' | 'PENDING';
+
+export interface GstPurchaseTransaction {
+  id: string;
+  registrationId: string;
+  registration?: { id: string; gstin: string; legalName: string };
+  projectId: string;
+  project?: { id: string; projectName: string; projectNumber?: string | null };
+  costCodeId?: string | null;
+  costCode?: { id: string; code: string; name: string } | null;
+  gstMonth: number;
+  gstYear: number;
+  sourceType: GstPurchaseSourceType;
+  sourceGrnItemId?: string | null;
+  sourceSubcontractorBillId?: string | null;
+  status: GstTransactionStatus;
+  purchaseCategory: GstPurchaseCategory;
+  supplierName?: string | null;
+  supplierGstin?: string | null;
+  supplierInvoiceNumber?: string | null;
+  supplierInvoiceDate?: string | null;
+  description?: string | null;
+  taxableAmount: string | number;
+  gstRate?: string | number | null;
+  cgstAmount: string | number;
+  sgstAmount: string | number;
+  igstAmount: string | number;
+  totalGstAmount: string | number;
+  invoiceTotal: string | number;
+  tdsAmount?: string | number | null;
+  itcEligibility: GstItcEligibility;
+  rcmApplicable: boolean;
+  gstDetailsStatus: GstDetailsStatus;
+  remarks?: string | null;
+  supportingDocUrl?: string | null;
+  createdAt: string;
+}
+
+export interface GstPurchaseInput {
+  registrationId: string;
+  projectId: string;
+  costCodeId?: string;
+  purchaseCategory: GstPurchaseCategory;
+  supplierName: string;
+  supplierGstin?: string;
+  supplierInvoiceNumber?: string;
+  supplierInvoiceDate?: string;
+  description?: string;
+  taxableAmount: number;
+  gstRate?: number;
+  cgstAmount?: number;
+  sgstAmount?: number;
+  igstAmount?: number;
+  tdsAmount?: number;
+  itcEligibility?: GstItcEligibility;
+  rcmApplicable?: boolean;
+  remarks?: string;
+  supportingDocUrl?: string;
+}
+
+export interface GstPurchaseFilters {
+  registrationId?: string;
+  projectId?: string;
+  costCodeId?: string;
+  gstMonth?: number;
+  gstYear?: number;
+  sourceType?: GstPurchaseSourceType;
+  purchaseCategory?: GstPurchaseCategory;
+  itcEligibility?: GstItcEligibility;
+  status?: GstTransactionStatus;
+  page?: number;
+  pageSize?: number;
+  search?: string;
+}
+
+export const gstPurchasesApi = {
+  list: (filters?: GstPurchaseFilters) =>
+    apiClient.get('/gst/purchases', { params: filters }).then((r) => r.data as { data: GstPurchaseTransaction[]; meta: { total: number; page: number; pageSize: number; totalPages: number } }),
+  get: (id: string) => apiClient.get(`/gst/purchases/${id}`).then((r) => r.data.data as GstPurchaseTransaction),
+  create: (payload: GstPurchaseInput) => apiClient.post('/gst/purchases', payload).then((r) => r.data.data as GstPurchaseTransaction),
+  update: (id: string, payload: Partial<GstPurchaseInput>) =>
+    apiClient.put(`/gst/purchases/${id}`, payload).then((r) => r.data.data as GstPurchaseTransaction),
+  updateReview: (id: string, payload: { itcEligibility?: GstItcEligibility; rcmApplicable?: boolean; remarks?: string; supportingDocUrl?: string }) =>
+    apiClient.patch(`/gst/purchases/${id}/review`, payload).then((r) => r.data.data as GstPurchaseTransaction),
+  remove: (id: string) => apiClient.delete(`/gst/purchases/${id}`),
+  sync: (registrationId: string) =>
+    apiClient.post('/gst/purchases/sync', { registrationId }).then((r) => r.data.data as { grn: GstSyncResult; subcontractor: GstSyncResult }),
+};

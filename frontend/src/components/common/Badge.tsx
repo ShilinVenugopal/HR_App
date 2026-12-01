@@ -54,9 +54,32 @@ const COLOR_MAP: Record<string, string> = {
   MEDIUM: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
   HIGH: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300',
   CRITICAL: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
+  // GST Management: source/status/ITC-eligibility badges.
+  AUTO_BILLING: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+  AUTO_GRN: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+  AUTO_SUBCONTRACTOR: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+  MANUAL: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+  EXCEL_IMPORT: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
+  CANCELLED_AT_SOURCE: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
+  COMPLETE: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
+  ELIGIBLE: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
+  INELIGIBLE: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
+  PARTIALLY_ELIGIBLE: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+  PENDING_VERIFICATION: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+  MATCHED: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
+  LOCKED: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+};
+
+const BADGE_LABEL_OVERRIDES: Record<string, string> = {
+  AUTO_BILLING: 'Synced',
+  AUTO_GRN: 'Synced',
+  AUTO_SUBCONTRACTOR: 'Synced',
+  MANUAL: 'Manual',
+  EXCEL_IMPORT: 'Excel Imported',
+  CANCELLED_AT_SOURCE: 'Cancelled at Source',
 };
 
 export function Badge({ value, label }: { value: string; label?: string }) {
   const classes = COLOR_MAP[value] ?? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
-  return <span className={`badge ${classes}`}>{label ?? value.replace(/_/g, ' ')}</span>;
+  return <span className={`badge ${classes}`}>{label ?? BADGE_LABEL_OVERRIDES[value] ?? value.replace(/_/g, ' ')}</span>;
 }

@@ -5,6 +5,7 @@ import {
   departmentsApi,
   designationsApi,
   employeesApi,
+  gstSettingsApi,
   projectsApi,
   projectUnitsApi,
   subcontractorsApi,
@@ -150,4 +151,12 @@ export function useAssignableUserOptions() {
     queryFn: () => ticketsApi.assignableUsers(),
   });
   return (data ?? []).map((u) => ({ value: u.id, label: `${u.name} (${u.role})` }));
+}
+
+export function useGstRegistrationOptions() {
+  const { data } = useQuery({
+    queryKey: ['lookup-gst-registrations'],
+    queryFn: () => gstSettingsApi.listRegistrations(true),
+  });
+  return (data ?? []).map((r) => ({ value: r.id, label: `${r.gstin} — ${r.legalName}`, isDefault: r.isDefault }));
 }
