@@ -35,7 +35,15 @@ export type ModuleName =
   | 'TICKETS'
   | 'ASSETS'
   | 'SUBCONTRACTORS'
-  | 'BANK_ACCOUNTS';
+  | 'BANK_ACCOUNTS'
+  | 'GST_DASHBOARD'
+  | 'GST_SALES'
+  | 'GST_PURCHASES'
+  | 'GST_SETOFF'
+  | 'GST_RECONCILIATION'
+  | 'GST_PAYMENTS'
+  | 'GST_HEADS'
+  | 'GST_SETTINGS';
 
 export const ALL_MODULES: ModuleName[] = [
   'DASHBOARD',
@@ -60,6 +68,14 @@ export const ALL_MODULES: ModuleName[] = [
   'ASSETS',
   'SUBCONTRACTORS',
   'BANK_ACCOUNTS',
+  'GST_DASHBOARD',
+  'GST_SALES',
+  'GST_PURCHASES',
+  'GST_SETOFF',
+  'GST_RECONCILIATION',
+  'GST_PAYMENTS',
+  'GST_HEADS',
+  'GST_SETTINGS',
 ];
 
 export const MODULE_LABELS: Record<ModuleName, string> = {
@@ -85,6 +101,14 @@ export const MODULE_LABELS: Record<ModuleName, string> = {
   ASSETS: 'Assets',
   SUBCONTRACTORS: 'Subcontractors',
   BANK_ACCOUNTS: 'Bank Accounts',
+  GST_DASHBOARD: 'GST Dashboard',
+  GST_SALES: 'Output GST (Sales)',
+  GST_PURCHASES: 'Input GST (Purchases)',
+  GST_SETOFF: 'GST Set-off Calculation',
+  GST_RECONCILIATION: 'GST Reconciliation',
+  GST_PAYMENTS: 'GST Payment Register',
+  GST_HEADS: 'GST Heads',
+  GST_SETTINGS: 'GST Settings',
 };
 
 export const ROLE_LABELS: Record<Role, string> = {

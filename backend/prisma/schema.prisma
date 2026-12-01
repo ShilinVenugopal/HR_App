@@ -64,6 +64,14 @@ enum ModuleName {
   ASSETS
   SUBCONTRACTORS
   BANK_ACCOUNTS
+  GST_DASHBOARD
+  GST_SALES
+  GST_PURCHASES
+  GST_SETOFF
+  GST_RECONCILIATION
+  GST_PAYMENTS
+  GST_HEADS
+  GST_SETTINGS
 }
 
 enum CandidateStatus {
@@ -375,7 +383,7 @@ model User {
   prsApproving                   PurchaseRequisition[]  @relation("PRCurrentApprover")
   posCreated                     PurchaseOrder[]        @relation("POCreatedBy")
   posApproved                    PurchaseOrder[]        @relation("POApprovedBy")
-  grnsCreated                     GoodsReceivedNote[]    @relation("GRNCreatedBy")
+  grnsCreated                    GoodsReceivedNote[]    @relation("GRNCreatedBy")
   grnsSubmitted                  GoodsReceivedNote[]    @relation("GRNSubmittedBy")
   grnsApproving                  GoodsReceivedNote[]    @relation("GRNCurrentApprover")
   grnsInventoryUpdated           GoodsReceivedNote[]    @relation("GRNInventoryUpdatedBy")
@@ -420,21 +428,32 @@ model User {
   assetsCreated Asset[] @relation("AssetCreatedBy")
   assetsUpdated Asset[] @relation("AssetUpdatedBy")
 
-  subcontractorsCreated       Subcontractor[]                    @relation("SubcontractorCreatedBy")
-  subcontractorsUpdated       Subcontractor[]                    @relation("SubcontractorUpdatedBy")
-  subcontractorBillsCreated   SubcontractorBill[]                @relation("SubcontractorBillCreatedBy")
-  subcontractorBillsUpdated   SubcontractorBill[]                @relation("SubcontractorBillUpdatedBy")
+  subcontractorsCreated        Subcontractor[]                   @relation("SubcontractorCreatedBy")
+  subcontractorsUpdated        Subcontractor[]                   @relation("SubcontractorUpdatedBy")
+  subcontractorBillsCreated    SubcontractorBill[]               @relation("SubcontractorBillCreatedBy")
+  subcontractorBillsUpdated    SubcontractorBill[]               @relation("SubcontractorBillUpdatedBy")
   subcontractorPaymentsCreated SubcontractorPaymentTransaction[] @relation("SubcontractorPaymentCreatedBy")
   subcontractorPaymentsUpdated SubcontractorPaymentTransaction[] @relation("SubcontractorPaymentUpdatedBy")
 
-  bankAccountsCreated      BankAccount[]         @relation("BankAccountCreatedBy")
-  bankAccountsUpdated      BankAccount[]         @relation("BankAccountUpdatedBy")
-  bankTransactionsCreated  BankTransaction[]     @relation("BankTransactionCreatedBy")
-  bankTransactionsUpdated  BankTransaction[]     @relation("BankTransactionUpdatedBy")
-  bankReconciliationsDone  BankReconciliation[]  @relation("BankReconciliationReconciledBy")
+  bankAccountsCreated     BankAccount[]        @relation("BankAccountCreatedBy")
+  bankAccountsUpdated     BankAccount[]        @relation("BankAccountUpdatedBy")
+  bankTransactionsCreated BankTransaction[]    @relation("BankTransactionCreatedBy")
+  bankTransactionsUpdated BankTransaction[]    @relation("BankTransactionUpdatedBy")
+  bankReconciliationsDone BankReconciliation[] @relation("BankReconciliationReconciledBy")
 
   manualWageEntriesCreated ManualWageEntry[] @relation("ManualWageEntryCreatedBy")
   manualWageEntriesUpdated ManualWageEntry[] @relation("ManualWageEntryUpdatedBy")
+
+  gstRegistrationsCreated    GstRegistration[]         @relation("GstRegistrationCreatedBy")
+  gstHeadsCreated            GstHead[]                 @relation("GstHeadCreatedBy")
+  gstHeadsUpdated            GstHead[]                 @relation("GstHeadUpdatedBy")
+  gstImportBatchesImported   GstImportBatch[]          @relation("GstImportBatchImportedBy")
+  gstReconciliationsVerified GstReconciliationRecord[] @relation("GstReconciliationRecordVerifiedBy")
+  gstSetoffsCreated          GstSetoffCalculation[]    @relation("GstSetoffCreatedBy")
+  gstSetoffsSubmitted        GstSetoffCalculation[]    @relation("GstSetoffSubmittedBy")
+  gstSetoffsApproved         GstSetoffCalculation[]    @relation("GstSetoffApprovedBy")
+  gstPaymentsCreated         GstPaymentRegister[]      @relation("GstPaymentRegisterCreatedBy")
+  gstApprovalsActed          GstApproval[]             @relation("GstApprovalActedBy")
 
   @@index([role])
   @@index([status])
@@ -468,19 +487,21 @@ model Project {
   wageTemplate    WageProjectTemplate?
   wageEntries     WageEntry[]
 
-  inventoryItems        InventoryItem[]
-  inventoryTransactions InventoryTransaction[]
-  purchaseRequisitions  PurchaseRequisition[]
-  purchaseOrders        PurchaseOrder[]
-  goodsReceivedNotes    GoodsReceivedNote[]
-  documentSequences     DocumentSequence[]
-  billingRecords        BillingRecord[]
-  siteAccountStatements SiteAccountStatement[]
-  expenses              Expense[]
-  assets                Asset[]
-  subcontractorBills    SubcontractorBill[]
-  bankTransactions      BankTransaction[]
-  manualWageEntries     ManualWageEntry[]
+  inventoryItems          InventoryItem[]
+  inventoryTransactions   InventoryTransaction[]
+  purchaseRequisitions    PurchaseRequisition[]
+  purchaseOrders          PurchaseOrder[]
+  goodsReceivedNotes      GoodsReceivedNote[]
+  documentSequences       DocumentSequence[]
+  billingRecords          BillingRecord[]
+  siteAccountStatements   SiteAccountStatement[]
+  expenses                Expense[]
+  assets                  Asset[]
+  subcontractorBills      SubcontractorBill[]
+  bankTransactions        BankTransaction[]
+  manualWageEntries       ManualWageEntry[]
+  gstSalesTransactions    GstSalesTransaction[]
+  gstPurchaseTransactions GstPurchaseTransaction[]
 
   @@index([status])
   @@map("projects")
@@ -1154,11 +1175,14 @@ model CostCode {
   createdBy User? @relation("CostCodeCreatedBy", fields: [createdById], references: [id])
   updatedBy User? @relation("CostCodeUpdatedBy", fields: [updatedById], references: [id])
 
-  inventoryItems InventoryItem[]
-  prItems        PurchaseRequisitionItem[]
-  poItems        PurchaseOrderItem[]
-  grnItems       GoodsReceivedNoteItem[]
-  assets         Asset[]
+  inventoryItems          InventoryItem[]
+  prItems                 PurchaseRequisitionItem[]
+  poItems                 PurchaseOrderItem[]
+  grnItems                GoodsReceivedNoteItem[]
+  assets                  Asset[]
+  billingItems            BillingItem[]
+  gstSalesTransactions    GstSalesTransaction[]
+  gstPurchaseTransactions GstPurchaseTransaction[]
 
   @@map("cost_codes")
 }
@@ -1471,46 +1495,52 @@ model PurchaseOrderItem {
 /// — the design brief's document-numbering section didn't override GRN
 /// with a manual-entry instruction the way it did for PR/PO.
 model GoodsReceivedNote {
-  id                   String    @id @default(uuid())
-  projectId            String
-  poId                 String
-  grnNumber            String
+  id                    String    @id @default(uuid())
+  projectId             String
+  poId                  String
+  grnNumber             String
   /// The printed "GRN Date" field — distinct from createdAt, same
   /// reasoning as PurchaseOrder.poDate.
-  grnDate              DateTime  @default(now())
-  supplierName         String?
-  receiptDate          DateTime?
-  challanNumber        String?
-  challanDate          DateTime?
-  lrNumber             String?
-  lrDate               DateTime?
-  transporterName      String?
+  grnDate               DateTime  @default(now())
+  supplierName          String?
+  receiptDate           DateTime?
+  challanNumber         String?
+  challanDate           DateTime?
+  /// GST Management module fields — optional, additive. Distinct from
+  /// challanNumber/Date (the delivery challan): GST returns are filed
+  /// against the supplier's actual tax invoice, which a GRN previously had
+  /// no structured field for (only an uploaded file, invoiceFileUrl).
+  supplierInvoiceNumber String?
+  supplierInvoiceDate   DateTime?
+  lrNumber              String?
+  lrDate                DateTime?
+  transporterName       String?
   /// Manually typed name of the person who created this GRN — intentionally
   /// NOT derived from the logged-in user, per the design brief.
-  createdByName        String?
+  createdByName         String?
   /// The actual logged-in user account that created this GRN (distinct from
   /// createdByName above, which is free text) — used only to authorize the
   /// narrow "re-upload a replacement invoice on an otherwise-locked GRN"
   /// path after a Super Admin deletes the invoice. Nullable because GRNs
   /// created before this field existed have no recorded creator.
-  createdById          String?
+  createdById           String?
   /// Optional supplier invoice attached to this GRN (PDF/JPG/PNG), stored
   /// via the existing generic uploads endpoint — same pattern as
   /// PurchaseOrder.signatureImageUrl. Never required to create a GRN.
-  invoiceFileUrl       String?
-  invoiceFileName      String?
-  status               GRNStatus @default(DRAFT)
-  submittedById        String?
-  currentApproverId    String?
-  submittedAt          DateTime?
-  decidedAt            DateTime?
+  invoiceFileUrl        String?
+  invoiceFileName       String?
+  status                GRNStatus @default(DRAFT)
+  submittedById         String?
+  currentApproverId     String?
+  submittedAt           DateTime?
+  decidedAt             DateTime?
   /// Set once "Update Inventory" (a separate, manual, post-approval
   /// action per the design brief) has been applied — guards against
   /// double-crediting working stock if clicked more than once.
-  inventoryUpdatedAt   DateTime?
-  inventoryUpdatedById String?
-  createdAt            DateTime  @default(now())
-  updatedAt            DateTime  @updatedAt
+  inventoryUpdatedAt    DateTime?
+  inventoryUpdatedById  String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
 
   project               Project                 @relation(fields: [projectId], references: [id])
   po                    PurchaseOrder           @relation(fields: [poId], references: [id])
@@ -1548,13 +1578,21 @@ model GoodsReceivedNoteItem {
   gstPercent        Decimal  @default(0) @db.Decimal(5, 2)
   gstAmount         Decimal  @default(0) @db.Decimal(14, 2)
   totalAmount       Decimal  @default(0) @db.Decimal(14, 2)
+  /// GST Management module fields — optional split of the gstAmount above
+  /// into tax heads (intra-state: cgst+sgst; inter-state: igst), entered via
+  /// an Intra/Inter-State toggle in the GRN UI. gstPercent/gstAmount/
+  /// totalAmount above remain untouched and authoritative for GRN itself.
+  cgstAmount        Decimal  @default(0) @db.Decimal(14, 2)
+  sgstAmount        Decimal  @default(0) @db.Decimal(14, 2)
+  igstAmount        Decimal  @default(0) @db.Decimal(14, 2)
   remarks           String?
   sortOrder         Int      @default(0)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
-  grn      GoodsReceivedNote @relation(fields: [grnId], references: [id], onDelete: Cascade)
-  costCode CostCode?         @relation(fields: [costCodeId], references: [id])
+  grn                    GoodsReceivedNote       @relation(fields: [grnId], references: [id], onDelete: Cascade)
+  costCode               CostCode?               @relation(fields: [costCodeId], references: [id])
+  gstPurchaseTransaction GstPurchaseTransaction?
 
   @@index([grnId])
   @@map("grn_items")
@@ -1683,15 +1721,29 @@ model BillingItem {
   /// client-submitted total, same rule PR/PO totals follow.
   totalAmount     Decimal           @default(0) @db.Decimal(14, 2)
   status          BillingItemStatus @default(PENDING_CERTIFICATION)
+  /// GST Management module fields — all optional/defaulted so existing bill
+  /// entries and the Billing Status workflow are entirely unaffected.
+  /// taxAmount above stays the authoritative total GST for Billing's own
+  /// screens; these are an additive overlay the GST module reads from (and
+  /// an Intra/Inter-State toggle in the UI can split taxAmount into these).
+  customerGstin   String?
+  placeOfSupply   String?
+  gstRate         Decimal?          @db.Decimal(5, 2)
+  cgstAmount      Decimal           @default(0) @db.Decimal(14, 2)
+  sgstAmount      Decimal           @default(0) @db.Decimal(14, 2)
+  igstAmount      Decimal           @default(0) @db.Decimal(14, 2)
+  costCodeId      String?
   createdById     String
   updatedById     String?
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
 
-  billingRecord BillingRecord    @relation(fields: [billingRecordId], references: [id], onDelete: Cascade)
-  createdBy     User             @relation("BillingItemCreatedBy", fields: [createdById], references: [id])
-  updatedBy     User?            @relation("BillingItemUpdatedBy", fields: [updatedById], references: [id])
-  payments      BillingPayment[]
+  billingRecord       BillingRecord        @relation(fields: [billingRecordId], references: [id], onDelete: Cascade)
+  costCode            CostCode?            @relation(fields: [costCodeId], references: [id])
+  createdBy           User                 @relation("BillingItemCreatedBy", fields: [createdById], references: [id])
+  gstSalesTransaction GstSalesTransaction?
+  updatedBy           User?                @relation("BillingItemUpdatedBy", fields: [updatedById], references: [id])
+  payments            BillingPayment[]
 
   @@index([billingRecordId])
   @@index([status])
@@ -1708,27 +1760,27 @@ model BillingItem {
 /// existing AuditLog table is the durable history of who changed what and
 /// when, even after a row itself is edited or removed.
 model BillingPayment {
-  id             String   @id @default(uuid())
-  billingItemId  String
+  id                String   @id @default(uuid())
+  billingItemId     String
   /// "Abstract Amount Received" in the UI.
-  amountReceived Decimal  @db.Decimal(14, 2)
+  amountReceived    Decimal  @db.Decimal(14, 2)
   /// Defaults to 0 so existing payment rows (recorded before this field
   /// existed) keep working unchanged — their GST portion is simply 0.
-  gstAmountReceived Decimal @default(0) @db.Decimal(14, 2)
+  gstAmountReceived Decimal  @default(0) @db.Decimal(14, 2)
   /// TDS deducted by the client against this payment — same backward-
   /// compatible default-0 reasoning as gstAmountReceived.
-  tdsAmountDeducted Decimal @default(0) @db.Decimal(14, 2)
-  paymentDate    DateTime
-  remarks        String?
+  tdsAmountDeducted Decimal  @default(0) @db.Decimal(14, 2)
+  paymentDate       DateTime
+  remarks           String?
   /// Which registered company bank account this payment was received into
   /// — optional (existing/most payments have none and keep working
   /// unchanged) and, when set, generates a matching BankTransaction row
   /// (see BankTransaction's own comment) via billingStatus.service.ts.
-  bankAccountId  String?
-  createdById    String
-  updatedById    String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  bankAccountId     String?
+  createdById       String
+  updatedById       String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   billingItem BillingItem  @relation(fields: [billingItemId], references: [id], onDelete: Cascade)
   bankAccount BankAccount? @relation(fields: [bankAccountId], references: [id])
@@ -2164,32 +2216,32 @@ enum SubcontractorPaymentStatus {
 /// as Vendor/PurchaseOrder) — set to INACTIVE instead so historical bills
 /// keep a valid reference.
 model Subcontractor {
-  id                 String              @id @default(uuid())
-  companyName        String
-  contactPerson      String?
-  address            String?
-  gstNumber          String?
-  panNumber          String?
-  msmeAvailable      Boolean             @default(false)
+  id                String              @id @default(uuid())
+  companyName       String
+  contactPerson     String?
+  address           String?
+  gstNumber         String?
+  panNumber         String?
+  msmeAvailable     Boolean             @default(false)
   /// Required only when msmeAvailable is true — enforced in
   /// subcontractors.validation.ts, not at the DB level, so a subcontractor
   /// can be switched back to msmeAvailable=false without clearing history.
-  msmeNumber         String?
-  msmeType           MSMEType?
-  contactNumber      String
-  email              String?
-  bankAccountNumber  String
-  bankName           String
-  ifscCode           String
-  contractingType    ContractingType
-  status             SubcontractorStatus @default(ACTIVE)
-  createdById        String
-  updatedById        String?
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
+  msmeNumber        String?
+  msmeType          MSMEType?
+  contactNumber     String
+  email             String?
+  bankAccountNumber String
+  bankName          String
+  ifscCode          String
+  contractingType   ContractingType
+  status            SubcontractorStatus @default(ACTIVE)
+  createdById       String
+  updatedById       String?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
 
-  createdBy User                 @relation("SubcontractorCreatedBy", fields: [createdById], references: [id])
-  updatedBy User?                @relation("SubcontractorUpdatedBy", fields: [updatedById], references: [id])
+  createdBy User                @relation("SubcontractorCreatedBy", fields: [createdById], references: [id])
+  updatedBy User?               @relation("SubcontractorUpdatedBy", fields: [updatedById], references: [id])
   bills     SubcontractorBill[]
 
   @@index([companyName])
@@ -2205,38 +2257,39 @@ model Subcontractor {
 /// one exception: when tdsCalculationMode is MANUAL the user's own figure is
 /// kept as-is (the design brief explicitly calls for a manual override).
 model SubcontractorBill {
-  id                     String                @id @default(uuid())
-  projectId              String
-  subcontractorId        String
-  billingMonth           Int
-  billingYear            Int
-  invoiceNumber          String
-  invoiceDate            DateTime
-  foraysWoNumber         String?
-  basicAmount            Decimal               @db.Decimal(14, 2)
-  additionalAmount       Decimal               @default(0) @db.Decimal(14, 2)
-  additionalAmountType   AdditionalAmountType?
-  gstAmount              Decimal               @default(0) @db.Decimal(14, 2)
+  id                   String                @id @default(uuid())
+  projectId            String
+  subcontractorId      String
+  billingMonth         Int
+  billingYear          Int
+  invoiceNumber        String
+  invoiceDate          DateTime
+  foraysWoNumber       String?
+  basicAmount          Decimal               @db.Decimal(14, 2)
+  additionalAmount     Decimal               @default(0) @db.Decimal(14, 2)
+  additionalAmountType AdditionalAmountType?
+  gstAmount            Decimal               @default(0) @db.Decimal(14, 2)
   /// 1-10, optional — no TDS percentage means no TDS deduction applies.
-  tdsPercentage          Int?
-  tdsAmount              Decimal               @default(0) @db.Decimal(14, 2)
-  tdsCalculationMode     TdsCalculationMode    @default(AUTO)
-  tollAmount             Decimal               @default(0) @db.Decimal(14, 2)
+  tdsPercentage        Int?
+  tdsAmount            Decimal               @default(0) @db.Decimal(14, 2)
+  tdsCalculationMode   TdsCalculationMode    @default(AUTO)
+  tollAmount           Decimal               @default(0) @db.Decimal(14, 2)
   /// basicAmount + additionalAmount + gstAmount + tollAmount.
-  grossBillAmount        Decimal               @default(0) @db.Decimal(14, 2)
+  grossBillAmount      Decimal               @default(0) @db.Decimal(14, 2)
   /// grossBillAmount - tdsAmount.
-  netPayableAmount       Decimal               @default(0) @db.Decimal(14, 2)
-  remarks                String?
-  createdById            String
-  updatedById            String?
-  createdAt              DateTime              @default(now())
-  updatedAt              DateTime              @updatedAt
+  netPayableAmount     Decimal               @default(0) @db.Decimal(14, 2)
+  remarks              String?
+  createdById          String
+  updatedById          String?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
 
-  project       Project                          @relation(fields: [projectId], references: [id])
-  subcontractor Subcontractor                    @relation(fields: [subcontractorId], references: [id])
-  createdBy     User                             @relation("SubcontractorBillCreatedBy", fields: [createdById], references: [id])
-  updatedBy     User?                            @relation("SubcontractorBillUpdatedBy", fields: [updatedById], references: [id])
-  payments      SubcontractorPaymentTransaction[]
+  project                Project                           @relation(fields: [projectId], references: [id])
+  subcontractor          Subcontractor                     @relation(fields: [subcontractorId], references: [id])
+  createdBy              User                              @relation("SubcontractorBillCreatedBy", fields: [createdById], references: [id])
+  updatedBy              User?                             @relation("SubcontractorBillUpdatedBy", fields: [updatedById], references: [id])
+  payments               SubcontractorPaymentTransaction[]
+  gstPurchaseTransaction GstPurchaseTransaction?
 
   // Prevents the same subcontractor's invoice number from being entered
   // twice (req: "prevent duplicate invoice entries for the same
@@ -2258,23 +2311,23 @@ model SubcontractorBill {
 /// double-counts the GST or TDS portions, which are tracked purely against
 /// their own original bill amounts.
 model SubcontractorPaymentTransaction {
-  id                  String                     @id @default(uuid())
-  billId              String
-  paymentDate         DateTime
-  amountProcessed     Decimal                    @default(0) @db.Decimal(14, 2)
-  gstAmountProcessed  Decimal                    @default(0) @db.Decimal(14, 2)
-  tdsAmountDeducted   Decimal                    @default(0) @db.Decimal(14, 2)
-  paymentReference    String?
-  remarks             String?
-  status              SubcontractorPaymentStatus @default(PROCESSED)
+  id                 String                     @id @default(uuid())
+  billId             String
+  paymentDate        DateTime
+  amountProcessed    Decimal                    @default(0) @db.Decimal(14, 2)
+  gstAmountProcessed Decimal                    @default(0) @db.Decimal(14, 2)
+  tdsAmountDeducted  Decimal                    @default(0) @db.Decimal(14, 2)
+  paymentReference   String?
+  remarks            String?
+  status             SubcontractorPaymentStatus @default(PROCESSED)
   /// Which registered company bank account this instalment was paid from —
   /// optional; when set and status is PAID, generates a matching
   /// BankTransaction row via subcontractorPayments.service.ts.
-  bankAccountId       String?
-  createdById         String
-  updatedById         String?
-  createdAt           DateTime                   @default(now())
-  updatedAt           DateTime                   @updatedAt
+  bankAccountId      String?
+  createdById        String
+  updatedById        String?
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
 
   bill        SubcontractorBill @relation(fields: [billId], references: [id], onDelete: Cascade)
   bankAccount BankAccount?      @relation(fields: [bankAccountId], references: [id])
@@ -2348,20 +2401,20 @@ enum BankReconciliationStatus {
 /// Vendor/Subcontractor, so historical transactions always keep a valid
 /// account reference.
 model BankAccount {
-  id                  String            @id @default(uuid())
-  bankName            String
-  accountHolderName   String
-  accountType         BankAccountType
-  accountNumber       String
-  branchName          String?
-  ifscCode            String?
-  openingBalance      Decimal           @default(0) @db.Decimal(14, 2)
-  openingBalanceDate  DateTime
-  status              BankAccountStatus @default(ACTIVE)
-  createdById         String
-  updatedById         String?
-  createdAt           DateTime          @default(now())
-  updatedAt           DateTime          @updatedAt
+  id                 String            @id @default(uuid())
+  bankName           String
+  accountHolderName  String
+  accountType        BankAccountType
+  accountNumber      String
+  branchName         String?
+  ifscCode           String?
+  openingBalance     Decimal           @default(0) @db.Decimal(14, 2)
+  openingBalanceDate DateTime
+  status             BankAccountStatus @default(ACTIVE)
+  createdById        String
+  updatedById        String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
 
   createdBy             User                              @relation("BankAccountCreatedBy", fields: [createdById], references: [id])
   updatedBy             User?                             @relation("BankAccountUpdatedBy", fields: [updatedById], references: [id])
@@ -2395,26 +2448,26 @@ model BankAccount {
 /// bankTransactions.service.ts effectiveAmount) — originalAmount is never
 /// overwritten, so the correction is always visible and auditable.
 model BankTransaction {
-  id                String                 @id @default(uuid())
-  transactionDate   DateTime
-  bankAccountId     String
-  transactionType   BankTransactionType
-  projectId         String?
-  description       String
-  remarks           String?
-  originalAmount    Decimal                @db.Decimal(14, 2)
-  modifiedAmount    Decimal?               @db.Decimal(14, 2)
-  sourceModule      BankSourceModule
-  sourceRecordId    String?
+  id              String                @id @default(uuid())
+  transactionDate DateTime
+  bankAccountId   String
+  transactionType BankTransactionType
+  projectId       String?
+  description     String
+  remarks         String?
+  originalAmount  Decimal               @db.Decimal(14, 2)
+  modifiedAmount  Decimal?              @db.Decimal(14, 2)
+  sourceModule    BankSourceModule
+  sourceRecordId  String?
   /// Pairs the debit leg and credit leg of one internal transfer — null
   /// for every non-TRANSFER row.
-  transferGroupId   String?
-  entryType         BankEntryType          @default(MANUAL)
-  status            BankTransactionStatus  @default(ACTIVE)
-  createdById       String
-  updatedById       String?
-  createdAt         DateTime               @default(now())
-  updatedAt         DateTime               @updatedAt
+  transferGroupId String?
+  entryType       BankEntryType         @default(MANUAL)
+  status          BankTransactionStatus @default(ACTIVE)
+  createdById     String
+  updatedById     String?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
 
   bankAccount BankAccount @relation(fields: [bankAccountId], references: [id])
   project     Project?    @relation(fields: [projectId], references: [id])
@@ -2437,22 +2490,22 @@ model BankTransaction {
 /// UI is a read-only combined view; saving to history always writes one
 /// row per account, never a synthetic "combined" row.
 model BankReconciliation {
-  id                        String                    @id @default(uuid())
-  bankAccountId             String
-  periodFrom                DateTime
-  periodTo                  DateTime
-  openingBalance            Decimal                   @db.Decimal(14, 2)
-  totalReceipts             Decimal                   @db.Decimal(14, 2)
-  totalPayments             Decimal                   @db.Decimal(14, 2)
-  closingBookBalance        Decimal                   @db.Decimal(14, 2)
-  bankStatementBalance      Decimal                   @db.Decimal(14, 2)
-  bankStatementDate         DateTime?
-  bankStatementRemarks      String?
-  reconciliationDifference  Decimal                   @db.Decimal(14, 2)
-  reconciliationStatus      BankReconciliationStatus
-  remarks                   String?
-  reconciledById            String
-  reconciledAt              DateTime                  @default(now())
+  id                       String                   @id @default(uuid())
+  bankAccountId            String
+  periodFrom               DateTime
+  periodTo                 DateTime
+  openingBalance           Decimal                  @db.Decimal(14, 2)
+  totalReceipts            Decimal                  @db.Decimal(14, 2)
+  totalPayments            Decimal                  @db.Decimal(14, 2)
+  closingBookBalance       Decimal                  @db.Decimal(14, 2)
+  bankStatementBalance     Decimal                  @db.Decimal(14, 2)
+  bankStatementDate        DateTime?
+  bankStatementRemarks     String?
+  reconciliationDifference Decimal                  @db.Decimal(14, 2)
+  reconciliationStatus     BankReconciliationStatus
+  remarks                  String?
+  reconciledById           String
+  reconciledAt             DateTime                 @default(now())
 
   bankAccount  BankAccount @relation(fields: [bankAccountId], references: [id])
   reconciledBy User        @relation("BankReconciliationReconciledBy", fields: [reconciledById], references: [id])
@@ -2504,4 +2557,421 @@ model ManualWageEntry {
   @@index([projectId])
   @@index([month, year])
   @@map("manual_wage_entries")
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// GST MANAGEMENT
+// ─────────────────────────────────────────────────────────────────────────
+// Consolidates Output GST (from Billing), Input GST (from GRN and
+// Subcontractor Bills), manual entries, GSTR-2B reconciliation, the monthly
+// Rule-88A set-off calculation, and GST payments. A dedicated GstApproval
+// model (not the existing Approval/ProcurementDocType) and a standalone
+// document-numbering-free design keep this module fully independent of
+// PR/PO/GRN's approval and numbering plumbing — nothing here can affect
+// those flows. See gst.service.ts (gstSetoff module) for the set-off engine.
+
+enum GstTaxType {
+  CGST
+  SGST
+  IGST
+  CESS
+}
+
+enum GstHeadCategory {
+  INPUT
+  OUTPUT
+}
+
+enum GstSalesSourceType {
+  AUTO_BILLING
+  MANUAL
+  EXCEL_IMPORT
+}
+
+enum GstPurchaseSourceType {
+  AUTO_GRN
+  AUTO_SUBCONTRACTOR
+  MANUAL
+  EXCEL_IMPORT
+}
+
+enum GstPurchaseCategory {
+  MATERIAL
+  SERVICE
+  SUBCONTRACTOR
+  OTHER
+}
+
+enum GstItcEligibility {
+  ELIGIBLE
+  INELIGIBLE
+  PARTIALLY_ELIGIBLE
+  PENDING_VERIFICATION
+}
+
+/// Shared by both Sales and Purchase transactions: ACTIVE is normal; a
+/// synced record flips to CANCELLED_AT_SOURCE (never hard-deleted) if its
+/// source Billing/GRN/Subcontractor record is edited away or removed, so
+/// the GST audit trail and any already-filed/approved period is preserved.
+enum GstTransactionStatus {
+  ACTIVE
+  CANCELLED_AT_SOURCE
+}
+
+enum GstDetailsStatus {
+  COMPLETE
+  PENDING
+}
+
+enum GstImportModule {
+  SALES
+  PURCHASE
+  GSTR2B
+}
+
+enum GstMatchStatus {
+  MATCHED
+  MISSING_IN_GSTR2B
+  MISSING_IN_HR_APP
+  AMOUNT_MISMATCH
+  INVOICE_NUMBER_MISMATCH
+  DUPLICATE_INVOICE
+  PENDING_VERIFICATION
+}
+
+enum GstSetoffStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  LOCKED
+}
+
+enum GstDocType {
+  GST_SETOFF
+}
+
+model GstRegistration {
+  id          String   @id @default(uuid())
+  gstin       String   @unique
+  legalName   String
+  tradeName   String?
+  stateName   String
+  stateCode   String
+  isDefault   Boolean  @default(false)
+  active      Boolean  @default(true)
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  createdBy             User                      @relation("GstRegistrationCreatedBy", fields: [createdById], references: [id])
+  salesTransactions     GstSalesTransaction[]
+  purchaseTransactions  GstPurchaseTransaction[]
+  itcLedgerEntries      GstItcLedger[]
+  setoffCalculations    GstSetoffCalculation[]
+  payments              GstPaymentRegister[]
+  reconciliationRecords GstReconciliationRecord[]
+
+  @@map("gst_registrations")
+}
+
+/// Super Admin (and anyone they delegate via the GST_HEADS permission) owns
+/// these. Never hard-deleted once referenced by a transaction — `active`
+/// toggles visibility in pickers while preserving historical reports.
+model GstHead {
+  id          String          @id @default(uuid())
+  name        String
+  description String?
+  category    GstHeadCategory
+  taxType     GstTaxType
+  active      Boolean         @default(true)
+  createdById String
+  updatedById String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  createdBy User  @relation("GstHeadCreatedBy", fields: [createdById], references: [id])
+  updatedBy User? @relation("GstHeadUpdatedBy", fields: [updatedById], references: [id])
+
+  @@unique([name, category])
+  @@map("gst_heads")
+}
+
+/// Output GST (Sales) register. One row per sales invoice. Auto-synced rows
+/// carry sourceBillingItemId (unique — the dedup key); manual/Excel rows
+/// leave it null.
+model GstSalesTransaction {
+  id                  String               @id @default(uuid())
+  registrationId      String
+  projectId           String
+  costCodeId          String?
+  gstMonth            Int
+  gstYear             Int
+  sourceType          GstSalesSourceType
+  sourceBillingItemId String?              @unique
+  status              GstTransactionStatus @default(ACTIVE)
+  invoiceNumber       String?
+  invoiceDate         DateTime?
+  customerName        String?
+  customerGstin       String?
+  placeOfSupply       String?
+  description         String?
+  taxableAmount       Decimal              @default(0) @db.Decimal(14, 2)
+  gstRate             Decimal?             @db.Decimal(5, 2)
+  cgstAmount          Decimal              @default(0) @db.Decimal(14, 2)
+  sgstAmount          Decimal              @default(0) @db.Decimal(14, 2)
+  igstAmount          Decimal              @default(0) @db.Decimal(14, 2)
+  totalGstAmount      Decimal              @default(0) @db.Decimal(14, 2)
+  invoiceTotal        Decimal              @default(0) @db.Decimal(14, 2)
+  remarks             String?
+  supportingDocUrl    String?
+  createdById         String
+  updatedById         String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  registration      GstRegistration @relation(fields: [registrationId], references: [id])
+  project           Project         @relation(fields: [projectId], references: [id])
+  costCode          CostCode?       @relation(fields: [costCodeId], references: [id])
+  sourceBillingItem BillingItem?    @relation(fields: [sourceBillingItemId], references: [id])
+
+  @@index([registrationId])
+  @@index([projectId])
+  @@index([gstMonth, gstYear])
+  @@index([status])
+  @@map("gst_sales_transactions")
+}
+
+/// Input GST (Purchases) register. One row per purchase invoice/GRN line
+/// grouping. sourceGrnItemId / sourceSubcontractorBillId (both nullable
+/// unique) are the dedup keys for auto-synced rows.
+model GstPurchaseTransaction {
+  id                        String                @id @default(uuid())
+  registrationId            String
+  projectId                 String
+  costCodeId                String?
+  gstMonth                  Int
+  gstYear                   Int
+  sourceType                GstPurchaseSourceType
+  sourceGrnItemId           String?               @unique
+  sourceSubcontractorBillId String?               @unique
+  status                    GstTransactionStatus  @default(ACTIVE)
+  purchaseCategory          GstPurchaseCategory
+  supplierName              String?
+  supplierGstin             String?
+  supplierInvoiceNumber     String?
+  supplierInvoiceDate       DateTime?
+  description               String?
+  taxableAmount             Decimal               @default(0) @db.Decimal(14, 2)
+  gstRate                   Decimal?              @db.Decimal(5, 2)
+  cgstAmount                Decimal               @default(0) @db.Decimal(14, 2)
+  sgstAmount                Decimal               @default(0) @db.Decimal(14, 2)
+  igstAmount                Decimal               @default(0) @db.Decimal(14, 2)
+  totalGstAmount            Decimal               @default(0) @db.Decimal(14, 2)
+  invoiceTotal              Decimal               @default(0) @db.Decimal(14, 2)
+  /// Informational only — TDS is never part of a GST set-off calculation.
+  tdsAmount                 Decimal?              @db.Decimal(14, 2)
+  itcEligibility            GstItcEligibility     @default(PENDING_VERIFICATION)
+  rcmApplicable             Boolean               @default(false)
+  gstDetailsStatus          GstDetailsStatus      @default(COMPLETE)
+  remarks                   String?
+  supportingDocUrl          String?
+  createdById               String
+  updatedById               String?
+  createdAt                 DateTime              @default(now())
+  updatedAt                 DateTime              @updatedAt
+
+  registration            GstRegistration           @relation(fields: [registrationId], references: [id])
+  project                 Project                   @relation(fields: [projectId], references: [id])
+  costCode                CostCode?                 @relation(fields: [costCodeId], references: [id])
+  sourceGrnItem           GoodsReceivedNoteItem?    @relation(fields: [sourceGrnItemId], references: [id])
+  sourceSubcontractorBill SubcontractorBill?        @relation(fields: [sourceSubcontractorBillId], references: [id])
+  reconciliationRecords   GstReconciliationRecord[]
+
+  @@index([registrationId])
+  @@index([projectId])
+  @@index([gstMonth, gstYear])
+  @@index([status])
+  @@map("gst_purchase_transactions")
+}
+
+model GstImportBatch {
+  id             String          @id @default(uuid())
+  module         GstImportModule
+  fileName       String
+  registrationId String?
+  gstMonth       Int?
+  gstYear        Int?
+  totalRows      Int             @default(0)
+  imported       Int             @default(0)
+  updated        Int             @default(0)
+  skipped        Int             @default(0)
+  failed         Int             @default(0)
+  errorReportUrl String?
+  importedById   String
+  importedAt     DateTime        @default(now())
+
+  importedBy User @relation("GstImportBatchImportedBy", fields: [importedById], references: [id])
+
+  @@index([module])
+  @@map("gst_import_batches")
+}
+
+/// One row per GSTR-2B line compared against our Purchase GST register.
+/// purchaseTransactionId is null for "Missing in HR App" rows.
+model GstReconciliationRecord {
+  id                    String         @id @default(uuid())
+  registrationId        String
+  gstMonth              Int
+  gstYear               Int
+  purchaseTransactionId String?
+  gstr2bSupplierGstin   String?
+  gstr2bInvoiceNumber   String?
+  gstr2bInvoiceDate     DateTime?
+  gstr2bTaxableAmount   Decimal?       @db.Decimal(14, 2)
+  gstr2bCgstAmount      Decimal?       @db.Decimal(14, 2)
+  gstr2bSgstAmount      Decimal?       @db.Decimal(14, 2)
+  gstr2bIgstAmount      Decimal?       @db.Decimal(14, 2)
+  matchStatus           GstMatchStatus @default(PENDING_VERIFICATION)
+  importBatchId         String?
+  verifiedById          String?
+  verifiedAt            DateTime?
+  remarks               String?
+  createdAt             DateTime       @default(now())
+
+  registration        GstRegistration         @relation(fields: [registrationId], references: [id])
+  purchaseTransaction GstPurchaseTransaction? @relation(fields: [purchaseTransactionId], references: [id])
+  verifiedBy          User?                   @relation("GstReconciliationRecordVerifiedBy", fields: [verifiedById], references: [id])
+
+  @@index([registrationId, gstMonth, gstYear])
+  @@index([matchStatus])
+  @@map("gst_reconciliation_records")
+}
+
+/// One row per (registration, month, year, taxHead) — the running ITC
+/// balance. closingBalance of month N is copied forward as the next row's
+/// openingBalance when month N+1's set-off calculation is approved.
+model GstItcLedger {
+  id                   String     @id @default(uuid())
+  registrationId       String
+  gstMonth             Int
+  gstYear              Int
+  taxHead              GstTaxType
+  openingBalance       Decimal    @default(0) @db.Decimal(14, 2)
+  currentMonthEligible Decimal    @default(0) @db.Decimal(14, 2)
+  itcReversal          Decimal    @default(0) @db.Decimal(14, 2)
+  itcReclaim           Decimal    @default(0) @db.Decimal(14, 2)
+  closingBalance       Decimal    @default(0) @db.Decimal(14, 2)
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+
+  registration GstRegistration @relation(fields: [registrationId], references: [id])
+
+  @@unique([registrationId, gstMonth, gstYear, taxHead])
+  @@map("gst_itc_ledger")
+}
+
+/// Versioned monthly set-off calculation. Approval freezes a version;
+/// reopening never edits it in place — it creates a new row with
+/// version+1 and reopenedFromId pointing back, so every approved/locked
+/// calculation stays intact for audit.
+model GstSetoffCalculation {
+  id             String          @id @default(uuid())
+  registrationId String
+  gstMonth       Int
+  gstYear        Int
+  version        Int             @default(1)
+  isCurrent      Boolean         @default(true)
+  status         GstSetoffStatus @default(DRAFT)
+
+  outputCgst Decimal @default(0) @db.Decimal(14, 2)
+  outputSgst Decimal @default(0) @db.Decimal(14, 2)
+  outputIgst Decimal @default(0) @db.Decimal(14, 2)
+
+  openingItcCgst Decimal @default(0) @db.Decimal(14, 2)
+  openingItcSgst Decimal @default(0) @db.Decimal(14, 2)
+  openingItcIgst Decimal @default(0) @db.Decimal(14, 2)
+  currentItcCgst Decimal @default(0) @db.Decimal(14, 2)
+  currentItcSgst Decimal @default(0) @db.Decimal(14, 2)
+  currentItcIgst Decimal @default(0) @db.Decimal(14, 2)
+  ineligibleItc  Decimal @default(0) @db.Decimal(14, 2)
+  itcReversal    Decimal @default(0) @db.Decimal(14, 2)
+  itcReclaim     Decimal @default(0) @db.Decimal(14, 2)
+
+  /// The full Description x IGST/CGST/SGST utilisation working table
+  /// (Rule 88A order), computed by the set-off engine — see gstSetoff
+  /// module's computeSetoff().
+  setoffMatrix Json?
+
+  balancePayableCgst Decimal @default(0) @db.Decimal(14, 2)
+  balancePayableSgst Decimal @default(0) @db.Decimal(14, 2)
+  balancePayableIgst Decimal @default(0) @db.Decimal(14, 2)
+  closingItcCgst     Decimal @default(0) @db.Decimal(14, 2)
+  closingItcSgst     Decimal @default(0) @db.Decimal(14, 2)
+  closingItcIgst     Decimal @default(0) @db.Decimal(14, 2)
+
+  currentApproverId String?
+  submittedById     String?
+  submittedAt       DateTime?
+  approvedById      String?
+  approvedAt        DateTime?
+  reopenedFromId    String?   @unique
+  reopenReason      String?
+
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  registration GstRegistration       @relation(fields: [registrationId], references: [id])
+  createdBy    User                  @relation("GstSetoffCreatedBy", fields: [createdById], references: [id])
+  submittedBy  User?                 @relation("GstSetoffSubmittedBy", fields: [submittedById], references: [id])
+  approvedBy   User?                 @relation("GstSetoffApprovedBy", fields: [approvedById], references: [id])
+  reopenedFrom GstSetoffCalculation? @relation("GstSetoffVersionChain", fields: [reopenedFromId], references: [id])
+  reopenedInto GstSetoffCalculation? @relation("GstSetoffVersionChain")
+
+  @@unique([registrationId, gstMonth, gstYear, version])
+  @@map("gst_setoff_calculations")
+}
+
+model GstPaymentRegister {
+  id             String   @id @default(uuid())
+  registrationId String
+  gstReturnMonth Int
+  gstReturnYear  Int
+  paymentDate    DateTime
+  challanNumber  String?
+  igstPaid       Decimal  @default(0) @db.Decimal(14, 2)
+  cgstPaid       Decimal  @default(0) @db.Decimal(14, 2)
+  sgstPaid       Decimal  @default(0) @db.Decimal(14, 2)
+  interest       Decimal  @default(0) @db.Decimal(14, 2)
+  lateFees       Decimal  @default(0) @db.Decimal(14, 2)
+  otherAmount    Decimal  @default(0) @db.Decimal(14, 2)
+  proofUrl       String?
+  remarks        String?
+  createdById    String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  registration GstRegistration @relation(fields: [registrationId], references: [id])
+  createdBy    User            @relation("GstPaymentRegisterCreatedBy", fields: [createdById], references: [id])
+
+  @@index([registrationId, gstReturnMonth, gstReturnYear])
+  @@map("gst_payment_register")
+}
+
+/// Dedicated mirror of the generic Approval model, scoped to GST_SETOFF —
+/// kept separate from Approval/ProcurementDocType so PR/PO/GRN's approval
+/// plumbing is never touched.
+model GstApproval {
+  id           String         @id @default(uuid())
+  documentType GstDocType
+  documentId   String
+  action       ApprovalAction
+  actedById    String?
+  comments     String?
+  createdAt    DateTime       @default(now())
+
+  actedBy User? @relation("GstApprovalActedBy", fields: [actedById], references: [id])
+
+  @@index([documentType, documentId])
+  @@map("gst_approvals")
 }

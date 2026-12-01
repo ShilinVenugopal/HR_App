@@ -34,6 +34,8 @@ import {
   Landmark,
   ArrowLeftRight,
   Scale,
+  Percent,
+  SlidersHorizontal,
   LucideIcon,
 } from 'lucide-react';
 import { ModuleName } from '../../types';
@@ -131,6 +133,15 @@ export const NAV_ITEMS: NavEntry[] = [
       { module: 'BANK_ACCOUNTS', label: 'Receipts & Payments', path: '/bank-transactions', icon: ArrowLeftRight },
       { module: 'BANK_ACCOUNTS', label: 'Bank Reconciliation', path: '/bank-reconciliation', icon: Scale },
     ],
+  },
+  // GST Management is being delivered phase by phase (schema/settings first,
+  // then registers/dashboard/set-off/reconciliation/payments) — each nav
+  // child is added here only once its page actually exists, so the sidebar
+  // never links to a route that isn't built yet.
+  {
+    label: 'GST Management',
+    icon: Percent,
+    children: [{ module: 'GST_SETTINGS', label: 'GST Settings', path: '/gst/settings', icon: SlidersHorizontal }],
   },
   { label: 'Cost Code Master', path: '/cost-code-master', icon: Tags, alwaysVisible: true },
   {

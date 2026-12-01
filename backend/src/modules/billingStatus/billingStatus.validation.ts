@@ -10,6 +10,14 @@ const billingItemSchema = z.object({
   abstractAmount: z.coerce.number().nonnegative('Abstract Amount cannot be negative'),
   taxAmount: z.coerce.number().nonnegative('Tax Amount cannot be negative').default(0),
   status: z.nativeEnum(BillingItemStatus).default('PENDING_CERTIFICATION'),
+  // GST Management module fields — all optional so the existing Billing
+  // workflow is unaffected when left blank.
+  customerGstin: z.string().trim().optional(),
+  placeOfSupply: z.string().trim().optional(),
+  costCodeId: z.string().uuid().optional(),
+  // Drives the server-side split of taxAmount into cgst+sgst (intra-state)
+  // or igst (inter-state) — never a client-submitted split amount directly.
+  gstType: z.enum(['INTRA', 'INTER']).optional(),
 });
 
 export const createBillingRecordSchema = z.object({
@@ -45,6 +53,10 @@ export const updateBillingItemSchema = z.object({
       abstractAmount: z.coerce.number().nonnegative('Abstract Amount cannot be negative').optional(),
       taxAmount: z.coerce.number().nonnegative('Tax Amount cannot be negative').optional(),
       status: z.nativeEnum(BillingItemStatus).optional(),
+      customerGstin: z.string().trim().optional().nullable(),
+      placeOfSupply: z.string().trim().optional().nullable(),
+      costCodeId: z.string().uuid().optional().nullable(),
+      gstType: z.enum(['INTRA', 'INTER']).optional(),
     })
     .refine((v) => Object.keys(v).length > 0, { message: 'At least one field must be provided' }),
 });

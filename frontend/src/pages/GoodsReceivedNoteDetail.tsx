@@ -53,6 +53,13 @@ export default function GoodsReceivedNoteDetail() {
   const [receiptDate, setReceiptDate] = useState('');
   const [challanNumber, setChallanNumber] = useState('');
   const [challanDate, setChallanDate] = useState('');
+  // GST Management module — the supplier's actual tax invoice (distinct
+  // from the delivery challan above) and whether this GRN is intra- or
+  // inter-state, which drives the CGST/SGST/IGST split computed server-side
+  // for every item (see grn.service.ts computeItemData).
+  const [supplierInvoiceNumber, setSupplierInvoiceNumber] = useState('');
+  const [supplierInvoiceDate, setSupplierInvoiceDate] = useState('');
+  const [gstType, setGstType] = useState<'INTRA' | 'INTER'>('INTRA');
   const [lrNumber, setLrNumber] = useState('');
   const [lrDate, setLrDate] = useState('');
   const [transporterName, setTransporterName] = useState('');
@@ -88,6 +95,9 @@ export default function GoodsReceivedNoteDetail() {
     setReceiptDate(grn.receiptDate ? grn.receiptDate.slice(0, 10) : '');
     setChallanNumber(grn.challanNumber ?? '');
     setChallanDate(grn.challanDate ? grn.challanDate.slice(0, 10) : '');
+    setSupplierInvoiceNumber(grn.supplierInvoiceNumber ?? '');
+    setSupplierInvoiceDate(grn.supplierInvoiceDate ? grn.supplierInvoiceDate.slice(0, 10) : '');
+    setGstType(grn.items.some((it) => Number(it.igstAmount) > 0) ? 'INTER' : 'INTRA');
     setLrNumber(grn.lrNumber ?? '');
     setLrDate(grn.lrDate ? grn.lrDate.slice(0, 10) : '');
     setTransporterName(grn.transporterName ?? '');
@@ -182,6 +192,7 @@ export default function GoodsReceivedNoteDetail() {
         acceptedQty: Number(r.acceptedQty) || 0,
         unitRate: Number(r.unitRate) || 0,
         gstPercent: Number(r.gstPercent) || 0,
+        gstType,
         remarks: r.remarks.trim() || undefined,
       }));
 
@@ -197,6 +208,8 @@ export default function GoodsReceivedNoteDetail() {
         receiptDate: receiptDate || undefined,
         challanNumber: challanNumber || undefined,
         challanDate: challanDate || undefined,
+        supplierInvoiceNumber: supplierInvoiceNumber || undefined,
+        supplierInvoiceDate: supplierInvoiceDate || undefined,
         lrNumber: lrNumber || undefined,
         lrDate: lrDate || undefined,
         transporterName: transporterName || undefined,
@@ -443,6 +456,33 @@ export default function GoodsReceivedNoteDetail() {
               <input type="date" className="input" value={challanDate} onChange={(e) => setChallanDate(e.target.value)} />
             ) : (
               <p className="font-medium">{grn?.challanDate ? new Date(grn.challanDate).toLocaleDateString() : '—'}</p>
+            )}
+          </div>
+          <div>
+            <label className="label">Supplier Invoice Number</label>
+            {isEditable ? (
+              <input className="input" value={supplierInvoiceNumber} onChange={(e) => setSupplierInvoiceNumber(e.target.value)} />
+            ) : (
+              <p className="font-medium">{grn?.supplierInvoiceNumber ?? '—'}</p>
+            )}
+          </div>
+          <div>
+            <label className="label">Supplier Invoice Date</label>
+            {isEditable ? (
+              <input type="date" className="input" value={supplierInvoiceDate} onChange={(e) => setSupplierInvoiceDate(e.target.value)} />
+            ) : (
+              <p className="font-medium">{grn?.supplierInvoiceDate ? new Date(grn.supplierInvoiceDate).toLocaleDateString() : '—'}</p>
+            )}
+          </div>
+          <div>
+            <label className="label">GST Type</label>
+            {isEditable ? (
+              <select className="input" value={gstType} onChange={(e) => setGstType(e.target.value as 'INTRA' | 'INTER')}>
+                <option value="INTRA">Intra-State (CGST + SGST)</option>
+                <option value="INTER">Inter-State (IGST)</option>
+              </select>
+            ) : (
+              <p className="font-medium">{gstType === 'INTER' ? 'Inter-State (IGST)' : 'Intra-State (CGST + SGST)'}</p>
             )}
           </div>
           <div>

@@ -1126,6 +1126,9 @@ export interface GoodsReceivedNoteItem {
   gstPercent: string | number;
   gstAmount: string | number;
   totalAmount: string | number;
+  cgstAmount: string | number;
+  sgstAmount: string | number;
+  igstAmount: string | number;
   remarks?: string | null;
   sortOrder: number;
 }
@@ -1142,6 +1145,8 @@ export interface GoodsReceivedNote {
   receiptDate?: string | null;
   challanNumber?: string | null;
   challanDate?: string | null;
+  supplierInvoiceNumber?: string | null;
+  supplierInvoiceDate?: string | null;
   lrNumber?: string | null;
   lrDate?: string | null;
   transporterName?: string | null;
@@ -1181,6 +1186,7 @@ export interface GrnItemInput {
   acceptedQty: number;
   unitRate?: number;
   gstPercent?: number;
+  gstType?: 'INTRA' | 'INTER';
   remarks?: string;
 }
 
@@ -1191,6 +1197,8 @@ export interface GrnCreateInput {
   receiptDate?: string;
   challanNumber?: string;
   challanDate?: string;
+  supplierInvoiceNumber?: string;
+  supplierInvoiceDate?: string;
   lrNumber?: string;
   lrDate?: string;
   transporterName?: string;
@@ -1323,6 +1331,13 @@ export interface BillingItem {
   taxAmount: string | number;
   totalAmount: string | number;
   status: BillingItemStatus;
+  customerGstin?: string | null;
+  placeOfSupply?: string | null;
+  costCodeId?: string | null;
+  costCode?: { id: string; code: string; name: string } | null;
+  cgstAmount?: string | number;
+  sgstAmount?: string | number;
+  igstAmount?: string | number;
   createdBy?: { id: string; name: string } | null;
   updatedBy?: { id: string; name: string } | null;
   createdAt: string;
@@ -1350,6 +1365,10 @@ export interface BillingItemInput {
   abstractAmount: number;
   taxAmount?: number;
   status?: BillingItemStatus;
+  customerGstin?: string;
+  placeOfSupply?: string;
+  costCodeId?: string;
+  gstType?: 'INTRA' | 'INTER';
 }
 
 export interface BillingRecordCreateInput {
@@ -1369,6 +1388,10 @@ export interface BillingItemUpdateInput {
   abstractAmount?: number;
   taxAmount?: number;
   status?: BillingItemStatus;
+  customerGstin?: string | null;
+  placeOfSupply?: string | null;
+  costCodeId?: string | null;
+  gstType?: 'INTRA' | 'INTER';
 }
 
 export interface BillingPaymentInput {
@@ -2195,4 +2218,73 @@ export const bankReconciliationApi = {
     apiClient
       .get('/bank-reconciliation/history', { params })
       .then((r) => r.data as { data: BankReconciliation[]; meta: { total: number; page: number; pageSize: number; totalPages: number } }),
+};
+
+// ─────────────────────────────────────────────────────────────────────────
+// GST MANAGEMENT — Settings (Registrations + Heads)
+// ─────────────────────────────────────────────────────────────────────────
+
+export type GstHeadCategory = 'INPUT' | 'OUTPUT';
+export type GstTaxType = 'CGST' | 'SGST' | 'IGST' | 'CESS';
+
+export interface GstRegistration {
+  id: string;
+  gstin: string;
+  legalName: string;
+  tradeName?: string | null;
+  stateName: string;
+  stateCode: string;
+  isDefault: boolean;
+  active: boolean;
+  createdBy?: { id: string; name: string } | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GstRegistrationInput {
+  gstin: string;
+  legalName: string;
+  tradeName?: string;
+  stateName: string;
+  stateCode: string;
+  isDefault?: boolean;
+  active?: boolean;
+}
+
+export interface GstHead {
+  id: string;
+  name: string;
+  description?: string | null;
+  category: GstHeadCategory;
+  taxType: GstTaxType;
+  active: boolean;
+  createdBy?: { id: string; name: string } | null;
+  updatedBy?: { id: string; name: string } | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GstHeadInput {
+  name: string;
+  description?: string;
+  category: GstHeadCategory;
+  taxType: GstTaxType;
+}
+
+export const gstSettingsApi = {
+  listRegistrations: (activeOnly?: boolean) =>
+    apiClient.get('/gst/registrations', { params: activeOnly ? { activeOnly: 'true' } : undefined }).then((r) => r.data.data as GstRegistration[]),
+  getRegistration: (id: string) => apiClient.get(`/gst/registrations/${id}`).then((r) => r.data.data as GstRegistration),
+  createRegistration: (payload: GstRegistrationInput) =>
+    apiClient.post('/gst/registrations', payload).then((r) => r.data.data as GstRegistration),
+  updateRegistration: (id: string, payload: Partial<GstRegistrationInput>) =>
+    apiClient.put(`/gst/registrations/${id}`, payload).then((r) => r.data.data as GstRegistration),
+
+  listHeads: (params?: { category?: GstHeadCategory; activeOnly?: boolean }) =>
+    apiClient.get('/gst/heads', { params: { ...params, activeOnly: params?.activeOnly ? 'true' : undefined } }).then((r) => r.data.data as GstHead[]),
+  getHead: (id: string) => apiClient.get(`/gst/heads/${id}`).then((r) => r.data.data as GstHead),
+  createHead: (payload: GstHeadInput) => apiClient.post('/gst/heads', payload).then((r) => r.data.data as GstHead),
+  updateHead: (id: string, payload: Partial<GstHeadInput>) => apiClient.put(`/gst/heads/${id}`, payload).then((r) => r.data.data as GstHead),
+  deactivateHead: (id: string) => apiClient.patch(`/gst/heads/${id}/deactivate`).then((r) => r.data.data as GstHead),
+  activateHead: (id: string) => apiClient.patch(`/gst/heads/${id}/activate`).then((r) => r.data.data as GstHead),
 };

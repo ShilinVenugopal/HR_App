@@ -16,6 +16,8 @@ const grnItemSchema = z
       .number()
       .refine((v) => [0, 5, 18, 40].includes(v), { message: 'GST % must be 5, 18, or 40' })
       .default(0),
+    // GST Management module — drives the server-side CGST/SGST/IGST split.
+    gstType: z.enum(['INTRA', 'INTER']).optional(),
     remarks: z.string().trim().optional(),
   })
   .refine((item) => item.acceptedQty <= item.actualQtyReceived, {
@@ -31,6 +33,8 @@ export const createGrnSchema = z.object({
     receiptDate: z.coerce.date().optional(),
     challanNumber: z.string().trim().optional(),
     challanDate: z.coerce.date().optional(),
+    supplierInvoiceNumber: z.string().trim().optional(),
+    supplierInvoiceDate: z.coerce.date().optional(),
     lrNumber: z.string().trim().optional(),
     lrDate: z.coerce.date().optional(),
     transporterName: z.string().trim().optional(),

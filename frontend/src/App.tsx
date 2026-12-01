@@ -28,6 +28,7 @@ import SubcontractorManagement from './pages/SubcontractorManagement';
 import SubcontractorPayments from './pages/SubcontractorPayments';
 import SubcontractorPaymentDue from './pages/SubcontractorPaymentDue';
 import BankAccountManagement from './pages/BankAccountManagement';
+import GstSettings from './pages/GstSettings';
 import BankTransactions from './pages/BankTransactions';
 import BankReconciliation from './pages/BankReconciliation';
 import SiteAccounts from './pages/SiteAccounts';
@@ -81,6 +82,7 @@ export default function App() {
           <Route path="/bank-accounts" element={<BankAccountManagement />} />
           <Route path="/bank-transactions" element={<BankTransactions />} />
           <Route path="/bank-reconciliation" element={<BankReconciliation />} />
+          <Route path="/gst/settings" element={<GstSettings />} />
           <Route path="/site-accounts" element={<SiteAccounts />} />
           <Route path="/site-accounts/:id" element={<SiteAccountDetail />} />
           <Route path="/cost-code-master" element={<CostCodeMaster />} />

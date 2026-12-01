@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { Plus, Trash2 } from 'lucide-react';
 import { Modal } from '../common/Modal';
-import { useProjectOptions } from '../../hooks/useLookups';
+import { useCostCodeOptions, useProjectOptions } from '../../hooks/useLookups';
 import { apiErrorMessage } from '../../api/client';
 import { BILLING_STATUS_OPTIONS, BillingItemInput, BillingItemStatus, billingStatusApi } from '../../api/modules';
 
@@ -21,6 +21,11 @@ interface DraftRow {
   abstractAmount: string;
   taxAmount: string;
   status: BillingItemStatus;
+  // GST Management module fields — optional, additive.
+  customerGstin: string;
+  placeOfSupply: string;
+  costCodeId: string;
+  gstType: 'INTRA' | 'INTER';
 }
 
 let keyCounter = 0;
@@ -30,12 +35,26 @@ function newKey() {
 }
 
 function emptyRow(): DraftRow {
-  return { key: newKey(), plantUnit: '', invoiceNo: '', jmsNo: '', invoiceDate: '', abstractAmount: '', taxAmount: '', status: 'PENDING_CERTIFICATION' };
+  return {
+    key: newKey(),
+    plantUnit: '',
+    invoiceNo: '',
+    jmsNo: '',
+    invoiceDate: '',
+    abstractAmount: '',
+    taxAmount: '',
+    status: 'PENDING_CERTIFICATION',
+    customerGstin: '',
+    placeOfSupply: '',
+    costCodeId: '',
+    gstType: 'INTRA',
+  };
 }
 
 export function AddBillDetailsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const queryClient = useQueryClient();
   const projectOptions = useProjectOptions();
+  const costCodeOptions = useCostCodeOptions();
 
   const now = new Date();
   const [projectId, setProjectId] = useState('');
@@ -77,6 +96,10 @@ export function AddBillDetailsModal({ open, onClose }: { open: boolean; onClose:
         abstractAmount: Number(r.abstractAmount) || 0,
         taxAmount: Number(r.taxAmount) || 0,
         status: r.status,
+        customerGstin: r.customerGstin.trim() || undefined,
+        placeOfSupply: r.placeOfSupply.trim() || undefined,
+        costCodeId: r.costCodeId || undefined,
+        gstType: r.gstType,
       }));
       if (items.some((it) => it.abstractAmount <= 0)) throw new Error('Abstract Amount is required and must be greater than 0 for every row');
 
@@ -172,6 +195,10 @@ export function AddBillDetailsModal({ open, onClose }: { open: boolean; onClose:
                   <th className="px-2 py-1.5">Abstract Amount *</th>
                   <th className="px-2 py-1.5">GST Amount</th>
                   <th className="px-2 py-1.5">Total Amount</th>
+                  <th className="px-2 py-1.5">Customer GSTIN</th>
+                  <th className="px-2 py-1.5">Place of Supply</th>
+                  <th className="px-2 py-1.5">GST Type</th>
+                  <th className="px-2 py-1.5">Cost Code</th>
                   <th className="px-2 py-1.5">Status</th>
                   <th className="px-2 py-1.5">Actions</th>
                 </tr>
@@ -218,6 +245,40 @@ export function AddBillDetailsModal({ open, onClose }: { open: boolean; onClose:
                       />
                     </td>
                     <td className="px-2 py-1.5 font-medium">₹{computeTotal(row).toLocaleString('en-IN')}</td>
+                    <td className="px-1 py-1">
+                      <input
+                        className="input py-1 text-xs"
+                        value={row.customerGstin}
+                        onChange={(e) => updateRow(row.key, { customerGstin: e.target.value })}
+                      />
+                    </td>
+                    <td className="px-1 py-1">
+                      <input
+                        className="input py-1 text-xs"
+                        value={row.placeOfSupply}
+                        onChange={(e) => updateRow(row.key, { placeOfSupply: e.target.value })}
+                      />
+                    </td>
+                    <td className="px-1 py-1">
+                      <select
+                        className="input py-1 text-xs"
+                        value={row.gstType}
+                        onChange={(e) => updateRow(row.key, { gstType: e.target.value as 'INTRA' | 'INTER' })}
+                      >
+                        <option value="INTRA">Intra-State</option>
+                        <option value="INTER">Inter-State</option>
+                      </select>
+                    </td>
+                    <td className="px-1 py-1">
+                      <select className="input py-1 text-xs" value={row.costCodeId} onChange={(e) => updateRow(row.key, { costCodeId: e.target.value })}>
+                        <option value="">—</option>
+                        {costCodeOptions.map((c) => (
+                          <option key={c.value} value={c.value}>
+                            {c.code}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
                     <td className="px-1 py-1">
                       <select className="input py-1 text-xs" value={row.status} onChange={(e) => updateRow(row.key, { status: e.target.value as BillingItemStatus })}>
                         {BILLING_STATUS_OPTIONS.map((s) => (

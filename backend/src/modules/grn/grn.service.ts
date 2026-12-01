@@ -33,6 +33,9 @@ export interface GrnItemInput {
   acceptedQty: number;
   unitRate?: number;
   gstPercent?: number;
+  // GST Management module: drives the server-side split of gstAmount into
+  // cgst+sgst (intra-state) or igst (inter-state) — see computeItemData.
+  gstType?: 'INTRA' | 'INTER';
   remarks?: string;
 }
 
@@ -96,6 +99,14 @@ function computeItemData(item: GrnItemInput, sortOrder: number) {
   const gstPercent = item.gstPercent ?? 0;
   const gstAmount = round2((amount * gstPercent) / 100);
   const totalAmount = round2(amount + gstAmount);
+  // GST Management module: cgst/sgst/igst always derive from the
+  // already-server-computed gstAmount + gstType — never a client-submitted
+  // split. Intra-state splits 50/50; inter-state puts it all under IGST.
+  const isInter = item.gstType === 'INTER';
+  const half = round2(gstAmount / 2);
+  const cgstAmount = isInter ? 0 : half;
+  const sgstAmount = isInter ? 0 : round2(gstAmount - half);
+  const igstAmount = isInter ? gstAmount : 0;
   return {
     costCodeId: item.costCodeId || null,
     description: item.description,
@@ -109,6 +120,9 @@ function computeItemData(item: GrnItemInput, sortOrder: number) {
     gstPercent,
     gstAmount,
     totalAmount,
+    cgstAmount,
+    sgstAmount,
+    igstAmount,
     remarks: item.remarks || null,
     sortOrder,
   };
@@ -121,6 +135,10 @@ export interface CreateGrnInput {
   receiptDate?: Date;
   challanNumber?: string;
   challanDate?: Date;
+  // GST Management module — the supplier's actual tax invoice, distinct
+  // from challanNumber/Date (the delivery challan).
+  supplierInvoiceNumber?: string;
+  supplierInvoiceDate?: Date;
   lrNumber?: string;
   lrDate?: Date;
   transporterName?: string;
@@ -154,6 +172,8 @@ export async function createGoodsReceivedNote(req: Request, input: CreateGrnInpu
       receiptDate: input.receiptDate || null,
       challanNumber: input.challanNumber || null,
       challanDate: input.challanDate || null,
+      supplierInvoiceNumber: input.supplierInvoiceNumber || null,
+      supplierInvoiceDate: input.supplierInvoiceDate || null,
       lrNumber: input.lrNumber || null,
       lrDate: input.lrDate || null,
       transporterName: input.transporterName || null,
@@ -248,6 +268,8 @@ export async function updateGoodsReceivedNote(req: Request, id: string, input: U
         receiptDate: input.receiptDate !== undefined ? input.receiptDate || null : undefined,
         challanNumber: input.challanNumber !== undefined ? input.challanNumber || null : undefined,
         challanDate: input.challanDate !== undefined ? input.challanDate || null : undefined,
+        supplierInvoiceNumber: input.supplierInvoiceNumber !== undefined ? input.supplierInvoiceNumber || null : undefined,
+        supplierInvoiceDate: input.supplierInvoiceDate !== undefined ? input.supplierInvoiceDate || null : undefined,
         lrNumber: input.lrNumber !== undefined ? input.lrNumber || null : undefined,
         lrDate: input.lrDate !== undefined ? input.lrDate || null : undefined,
         transporterName: input.transporterName !== undefined ? input.transporterName || null : undefined,

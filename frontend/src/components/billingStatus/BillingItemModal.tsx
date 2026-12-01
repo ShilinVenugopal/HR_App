@@ -7,7 +7,7 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 import { Badge } from '../common/Badge';
 import { apiErrorMessage } from '../../api/client';
 import { BILLING_STATUS_OPTIONS, BillingItem, BillingItemStatus, BillingPayment, billingStatusApi } from '../../api/modules';
-import { useBankAccountOptions } from '../../hooks/useLookups';
+import { useBankAccountOptions, useCostCodeOptions } from '../../hooks/useLookups';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -51,6 +51,12 @@ export function BillingItemModal({ item, onClose, readOnly }: { item: BillingIte
   const [abstractAmount, setAbstractAmount] = useState('');
   const [taxAmount, setTaxAmount] = useState('');
   const [status, setStatus] = useState<BillingItemStatus>('PENDING_CERTIFICATION');
+  // GST Management module fields — optional, additive.
+  const [customerGstin, setCustomerGstin] = useState('');
+  const [placeOfSupply, setPlaceOfSupply] = useState('');
+  const [costCodeId, setCostCodeId] = useState('');
+  const [gstType, setGstType] = useState<'INTRA' | 'INTER'>('INTRA');
+  const costCodeOptions = useCostCodeOptions();
 
   // The item is refreshed in place (from each payment mutation's response)
   // so the payment history / outstanding amount stay live without closing
@@ -79,6 +85,10 @@ export function BillingItemModal({ item, onClose, readOnly }: { item: BillingIte
     setAbstractAmount(String(item.abstractAmount));
     setTaxAmount(String(item.taxAmount));
     setStatus(item.status);
+    setCustomerGstin(item.customerGstin ?? '');
+    setPlaceOfSupply(item.placeOfSupply ?? '');
+    setCostCodeId(item.costCodeId ?? '');
+    setGstType(Number(item.igstAmount ?? 0) > 0 ? 'INTER' : 'INTRA');
     setAddingPayment(false);
     setEditingPaymentId(null);
     setPaymentAmount('');
@@ -105,6 +115,10 @@ export function BillingItemModal({ item, onClose, readOnly }: { item: BillingIte
         abstractAmount: abstract,
         taxAmount: Number(taxAmount) || 0,
         status,
+        customerGstin: customerGstin.trim() || undefined,
+        placeOfSupply: placeOfSupply.trim() || undefined,
+        costCodeId: costCodeId || undefined,
+        gstType,
       });
     },
     onSuccess: () => {
@@ -316,6 +330,53 @@ export function BillingItemModal({ item, onClose, readOnly }: { item: BillingIte
               <p className="font-medium">{fmtMoney(Number(taxAmount))}</p>
             ) : (
               <input type="number" min="0" step="0.01" className="input" value={taxAmount} onChange={(e) => setTaxAmount(e.target.value)} />
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="label">Customer GSTIN</label>
+            {readOnly ? (
+              <p className="font-medium">{customerGstin || '—'}</p>
+            ) : (
+              <input className="input" value={customerGstin} onChange={(e) => setCustomerGstin(e.target.value)} />
+            )}
+          </div>
+          <div>
+            <label className="label">Place of Supply</label>
+            {readOnly ? (
+              <p className="font-medium">{placeOfSupply || '—'}</p>
+            ) : (
+              <input className="input" value={placeOfSupply} onChange={(e) => setPlaceOfSupply(e.target.value)} />
+            )}
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="label">GST Type</label>
+            {readOnly ? (
+              <p className="font-medium">{gstType === 'INTER' ? 'Inter-State (IGST)' : 'Intra-State (CGST + SGST)'}</p>
+            ) : (
+              <select className="input" value={gstType} onChange={(e) => setGstType(e.target.value as 'INTRA' | 'INTER')}>
+                <option value="INTRA">Intra-State (CGST + SGST)</option>
+                <option value="INTER">Inter-State (IGST)</option>
+              </select>
+            )}
+          </div>
+          <div>
+            <label className="label">Cost Code</label>
+            {readOnly ? (
+              <p className="font-medium">{item.costCode ? `${item.costCode.code} — ${item.costCode.name}` : '—'}</p>
+            ) : (
+              <select className="input" value={costCodeId} onChange={(e) => setCostCodeId(e.target.value)}>
+                <option value="">—</option>
+                {costCodeOptions.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.code} — {c.name}
+                  </option>
+                ))}
+              </select>
             )}
           </div>
         </div>

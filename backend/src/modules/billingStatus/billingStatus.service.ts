@@ -25,6 +25,7 @@ const itemInclude = {
   createdBy: { select: { id: true, name: true } },
   updatedBy: { select: { id: true, name: true } },
   payments: { include: paymentInclude, orderBy: { paymentDate: 'asc' as const } },
+  costCode: { select: { id: true, code: true, name: true } },
 } satisfies Prisma.BillingItemInclude;
 
 function round2(n: number): number {
@@ -116,6 +117,10 @@ export interface BillingItemInput {
   abstractAmount: number;
   taxAmount?: number;
   status?: BillingItemStatus;
+  customerGstin?: string;
+  placeOfSupply?: string;
+  costCodeId?: string;
+  gstType?: 'INTRA' | 'INTER';
 }
 
 export interface CreateBillingRecordInput {
@@ -127,9 +132,22 @@ export interface CreateBillingRecordInput {
   items: BillingItemInput[];
 }
 
+/// GST Management module split: cgst/sgst/igst are always server-derived
+/// from taxAmount + gstType (never a client-submitted split amount) — same
+/// never-trust-the-client convention as every other computed total in this
+/// app. Intra-state splits taxAmount 50/50 into CGST+SGST; inter-state puts
+/// it all under IGST. taxAmount/totalAmount themselves are untouched and
+/// remain authoritative for Billing's own workflow.
+function computeGstSplit(taxAmount: number, gstType?: 'INTRA' | 'INTER') {
+  if (gstType === 'INTER') return { cgstAmount: 0, sgstAmount: 0, igstAmount: taxAmount };
+  const half = round2(taxAmount / 2);
+  return { cgstAmount: half, sgstAmount: round2(taxAmount - half), igstAmount: 0 };
+}
+
 function computeItemData(item: BillingItemInput, srNo: number, userId: string) {
   const taxAmount = item.taxAmount ?? 0;
   const totalAmount = round2(item.abstractAmount + taxAmount);
+  const { cgstAmount, sgstAmount, igstAmount } = computeGstSplit(taxAmount, item.gstType);
   return {
     srNo,
     plantUnit: item.plantUnit,
@@ -140,6 +158,12 @@ function computeItemData(item: BillingItemInput, srNo: number, userId: string) {
     taxAmount,
     totalAmount,
     status: item.status ?? 'PENDING_CERTIFICATION',
+    customerGstin: item.customerGstin || null,
+    placeOfSupply: item.placeOfSupply || null,
+    costCodeId: item.costCodeId || null,
+    cgstAmount,
+    sgstAmount,
+    igstAmount,
     createdById: userId,
   };
 }
@@ -196,6 +220,7 @@ export async function getBillingRecord(req: Request, id: string) {
         createdBy: { select: { id: true, name: true } },
         updatedBy: { select: { id: true, name: true } },
         payments: { include: paymentInclude, orderBy: { paymentDate: 'asc' } },
+        costCode: { select: { id: true, code: true, name: true } },
       },
       orderBy: { srNo: 'asc' },
     }),
@@ -363,6 +388,10 @@ export interface UpdateBillingItemInput {
   abstractAmount?: number;
   taxAmount?: number;
   status?: BillingItemStatus;
+  customerGstin?: string | null;
+  placeOfSupply?: string | null;
+  costCodeId?: string | null;
+  gstType?: 'INTRA' | 'INTER';
 }
 
 /// The one function every status-progression update (Pending Certification
@@ -378,6 +407,13 @@ export async function updateBillingItem(req: Request, itemId: string, input: Upd
   const nextAbstractAmount = input.abstractAmount ?? Number(existing.abstractAmount);
   const nextTaxAmount = input.taxAmount ?? Number(existing.taxAmount);
   const totalAmount = round2(nextAbstractAmount + nextTaxAmount);
+  // Re-derive the CGST/SGST/IGST split whenever gstType is given or
+  // taxAmount changes; otherwise infer the existing split's type from the
+  // stored amounts so an unrelated edit (e.g. status) doesn't silently
+  // reset an inter-state invoice back to a 50/50 intra-state split.
+  const inferredGstType: 'INTRA' | 'INTER' = Number(existing.igstAmount) > 0 ? 'INTER' : 'INTRA';
+  const gstType = input.gstType ?? inferredGstType;
+  const { cgstAmount, sgstAmount, igstAmount } = computeGstSplit(nextTaxAmount, gstType);
 
   const item = await prisma.billingItem.update({
     where: { id: itemId },
@@ -390,6 +426,12 @@ export async function updateBillingItem(req: Request, itemId: string, input: Upd
       taxAmount: input.taxAmount ?? undefined,
       totalAmount,
       status: input.status ?? undefined,
+      customerGstin: input.customerGstin !== undefined ? input.customerGstin || null : undefined,
+      placeOfSupply: input.placeOfSupply !== undefined ? input.placeOfSupply || null : undefined,
+      costCodeId: input.costCodeId !== undefined ? input.costCodeId || null : undefined,
+      cgstAmount,
+      sgstAmount,
+      igstAmount,
       updatedById: req.user!.sub,
     },
     include: itemInclude,
