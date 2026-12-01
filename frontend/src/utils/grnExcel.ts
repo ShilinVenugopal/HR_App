@@ -22,7 +22,22 @@ export async function exportGrnExcel(grn: GoodsReceivedNote) {
   const ExcelJS = (await import('exceljs')).default;
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet('GRN');
-  sheet.columns = [{ width: 6 }, { width: 10 }, { width: 30 }, { width: 10 }, { width: 14 }, { width: 16 }, { width: 12 }, { width: 12 }, { width: 30 }];
+  sheet.columns = [
+    { width: 6 },
+    { width: 10 },
+    { width: 30 },
+    { width: 10 },
+    { width: 14 },
+    { width: 16 },
+    { width: 12 },
+    { width: 12 },
+    { width: 12 },
+    { width: 14 },
+    { width: 9 },
+    { width: 14 },
+    { width: 14 },
+    { width: 30 },
+  ];
 
   sheet.getCell('A1').value = 'Forays Innovations Pvt Ltd.';
   sheet.getCell('A1').font = { bold: true, size: 14 };
@@ -46,11 +61,24 @@ export async function exportGrnExcel(grn: GoodsReceivedNote) {
   sheet.getCell('F10').value = `LR Date: ${fmtDate(grn.lrDate)}`;
 
   const headerRow = sheet.getRow(12);
-  ['Sr.No.', 'Cost Code', 'Description', 'Unit', 'Qty as per Challan', 'Actual Qty Received', 'Accepted Qty', 'Rejected Qty', 'Remarks'].forEach(
-    (h, i) => {
-      headerRow.getCell(i + 1).value = h;
-    }
-  );
+  [
+    'Sr.No.',
+    'Cost Code',
+    'Description',
+    'Unit',
+    'Qty as per Challan',
+    'Actual Qty Received',
+    'Accepted Qty',
+    'Rejected Qty',
+    'Unit Rate',
+    'Amount',
+    'GST %',
+    'GST Amount',
+    'Total Amount',
+    'Remarks',
+  ].forEach((h, i) => {
+    headerRow.getCell(i + 1).value = h;
+  });
   headerRow.font = { bold: true };
   headerRow.eachCell((cell) => {
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
@@ -67,7 +95,12 @@ export async function exportGrnExcel(grn: GoodsReceivedNote) {
     r.getCell(6).value = num(item.actualQtyReceived);
     r.getCell(7).value = num(item.acceptedQty);
     r.getCell(8).value = num(item.rejectedQty);
-    r.getCell(9).value = item.remarks ?? '';
+    r.getCell(9).value = num(item.unitRate);
+    r.getCell(10).value = num(item.amount);
+    r.getCell(11).value = num(item.gstPercent);
+    r.getCell(12).value = num(item.gstAmount);
+    r.getCell(13).value = num(item.totalAmount);
+    r.getCell(14).value = item.remarks ?? '';
     row += 1;
   });
 

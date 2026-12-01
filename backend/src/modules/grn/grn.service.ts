@@ -31,6 +31,8 @@ export interface GrnItemInput {
   qtyAsPerChallan: number;
   actualQtyReceived: number;
   acceptedQty: number;
+  unitRate?: number;
+  gstPercent?: number;
   remarks?: string;
 }
 
@@ -82,9 +84,18 @@ export async function getGoodsReceivedNote(req: Request, id: string) {
 
 /// rejectedQty is always server-computed as actualQtyReceived minus
 /// acceptedQty — never trust a client-submitted rejected figure, same rule
-/// PR's balQtyReq and PO's amount/gstAmount follow.
+/// PR's balQtyReq and PO's amount/gstAmount follow. amount/gstAmount/
+/// totalAmount are the same never-trust-the-client rule applied to GRN
+/// pricing, mirroring PO's rate/amount/gstPercent/gstAmount/extendedPrice —
+/// except amount is based on acceptedQty (what was actually taken in),
+/// not the full qty, since that's what a GRN is billed on.
 function computeItemData(item: GrnItemInput, sortOrder: number) {
   const rejectedQty = Math.max(0, item.actualQtyReceived - item.acceptedQty);
+  const unitRate = item.unitRate ?? 0;
+  const amount = round2(item.acceptedQty * unitRate);
+  const gstPercent = item.gstPercent ?? 0;
+  const gstAmount = round2((amount * gstPercent) / 100);
+  const totalAmount = round2(amount + gstAmount);
   return {
     costCodeId: item.costCodeId || null,
     description: item.description,
@@ -93,6 +104,11 @@ function computeItemData(item: GrnItemInput, sortOrder: number) {
     actualQtyReceived: item.actualQtyReceived,
     acceptedQty: item.acceptedQty,
     rejectedQty,
+    unitRate,
+    amount,
+    gstPercent,
+    gstAmount,
+    totalAmount,
     remarks: item.remarks || null,
     sortOrder,
   };

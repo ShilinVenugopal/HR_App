@@ -25,6 +25,10 @@ interface DraftItem {
   qtyAsPerChallan: string;
   actualQtyReceived: string;
   acceptedQty: string;
+  /// '' means "not yet selected" for gstPercent (dropdown: 5/18/40) — kept
+  /// distinct from '0' so an unselected row doesn't look like a chosen 0%.
+  unitRate: string;
+  gstPercent: string;
   remarks: string;
 }
 
@@ -100,6 +104,8 @@ export default function GoodsReceivedNoteDetail() {
         qtyAsPerChallan: String(it.qtyAsPerChallan),
         actualQtyReceived: String(it.actualQtyReceived),
         acceptedQty: String(it.acceptedQty),
+        unitRate: Number(it.unitRate) ? String(it.unitRate) : '',
+        gstPercent: Number(it.gstPercent) ? String(Number(it.gstPercent)) : '',
         remarks: it.remarks ?? '',
       }))
     );
@@ -121,6 +127,8 @@ export default function GoodsReceivedNoteDetail() {
         qtyAsPerChallan: String(it.qty),
         actualQtyReceived: '',
         acceptedQty: '',
+        unitRate: '',
+        gstPercent: '',
         remarks: it.remarks ?? '',
       }))
     );
@@ -148,6 +156,20 @@ export default function GoodsReceivedNoteDetail() {
     return Math.max(0, actual - accepted);
   };
 
+  /// Live, display-only mirror of the server's computeItemData in
+  /// grn.service.ts — amount is based on Accepted Qty (not the challan/
+  /// actual qty), since that's what a GRN is billed on. The server always
+  /// recomputes these on save, so this never has to be authoritative.
+  const amountsFor = (row: DraftItem) => {
+    const accepted = Number(row.acceptedQty) || 0;
+    const unitRate = Number(row.unitRate) || 0;
+    const gstPercent = Number(row.gstPercent) || 0;
+    const amount = accepted * unitRate;
+    const gstAmount = (amount * gstPercent) / 100;
+    const totalAmount = amount + gstAmount;
+    return { amount, gstAmount, totalAmount };
+  };
+
   const buildItemsPayload = (): GrnItemInput[] =>
     items
       .filter((r) => r.description.trim())
@@ -158,6 +180,8 @@ export default function GoodsReceivedNoteDetail() {
         qtyAsPerChallan: Number(r.qtyAsPerChallan) || 0,
         actualQtyReceived: Number(r.actualQtyReceived) || 0,
         acceptedQty: Number(r.acceptedQty) || 0,
+        unitRate: Number(r.unitRate) || 0,
+        gstPercent: Number(r.gstPercent) || 0,
         remarks: r.remarks.trim() || undefined,
       }));
 
@@ -523,7 +547,13 @@ export default function GoodsReceivedNoteDetail() {
           <div className="flex items-center justify-between bg-slate-100 px-3 py-2 text-sm font-semibold dark:bg-slate-800">
             <span>Items</span>
           </div>
-          <table className="w-full text-left text-xs">
+          {/* Horizontal scroll (not overflow-hidden) — with 13 columns now
+              that the pricing/GST block is in, letting the browser's table
+              auto-layout shrink every column to fit the card would crush
+              Unit Rate/GST Amount/Total Amount down to an unreadable sliver
+              instead of just scrolling. */}
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[1150px] text-left text-xs">
             <thead className="bg-slate-50 uppercase text-slate-500 dark:bg-slate-900 dark:text-slate-400">
               <tr>
                 <th className="px-2 py-1.5">Cost Code</th>
@@ -533,55 +563,88 @@ export default function GoodsReceivedNoteDetail() {
                 <th className="px-2 py-1.5">Actual Qty Received</th>
                 <th className="px-2 py-1.5">Accepted Qty</th>
                 <th className="px-2 py-1.5">Rejected Qty</th>
+                <th className="px-2 py-1.5">Unit Rate</th>
+                <th className="px-2 py-1.5">Amount</th>
+                <th className="px-2 py-1.5">GST %</th>
+                <th className="px-2 py-1.5">GST Amount</th>
+                <th className="px-2 py-1.5">Total Amount</th>
                 <th className="px-2 py-1.5">Remarks</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {isEditable
-                ? items.map((row) => (
-                    <tr key={row.key}>
-                      <td className="px-2 py-1.5">{row.costCodeLabel || '—'}</td>
-                      <td className="px-1 py-1">
-                        <input
-                          className="input py-1 text-xs"
-                          value={row.description}
-                          onChange={(e) => updateRow(row.key, { description: e.target.value })}
-                        />
-                      </td>
-                      <td className="px-2 py-1.5">{unitLabel(row.unit)}</td>
-                      <td className="px-1 py-1">
-                        <input
-                          type="number"
-                          min="0"
-                          className="input py-1 text-xs"
-                          value={row.qtyAsPerChallan}
-                          onChange={(e) => updateRow(row.key, { qtyAsPerChallan: e.target.value })}
-                        />
-                      </td>
-                      <td className="px-1 py-1">
-                        <input
-                          type="number"
-                          min="0"
-                          className="input py-1 text-xs"
-                          value={row.actualQtyReceived}
-                          onChange={(e) => updateRow(row.key, { actualQtyReceived: e.target.value })}
-                        />
-                      </td>
-                      <td className="px-1 py-1">
-                        <input
-                          type="number"
-                          min="0"
-                          className="input py-1 text-xs"
-                          value={row.acceptedQty}
-                          onChange={(e) => updateRow(row.key, { acceptedQty: e.target.value })}
-                        />
-                      </td>
-                      <td className="px-2 py-1.5 text-slate-400">{rejectedQtyFor(row)}</td>
-                      <td className="px-1 py-1">
-                        <input className="input py-1 text-xs" value={row.remarks} onChange={(e) => updateRow(row.key, { remarks: e.target.value })} />
-                      </td>
-                    </tr>
-                  ))
+                ? items.map((row) => {
+                    const { amount, gstAmount, totalAmount } = amountsFor(row);
+                    return (
+                      <tr key={row.key}>
+                        <td className="px-2 py-1.5">{row.costCodeLabel || '—'}</td>
+                        <td className="px-1 py-1">
+                          <input
+                            className="input py-1 text-xs"
+                            value={row.description}
+                            onChange={(e) => updateRow(row.key, { description: e.target.value })}
+                          />
+                        </td>
+                        <td className="px-2 py-1.5">{unitLabel(row.unit)}</td>
+                        <td className="px-1 py-1">
+                          <input
+                            type="number"
+                            min="0"
+                            className="input py-1 text-xs"
+                            value={row.qtyAsPerChallan}
+                            onChange={(e) => updateRow(row.key, { qtyAsPerChallan: e.target.value })}
+                          />
+                        </td>
+                        <td className="px-1 py-1">
+                          <input
+                            type="number"
+                            min="0"
+                            className="input py-1 text-xs"
+                            value={row.actualQtyReceived}
+                            onChange={(e) => updateRow(row.key, { actualQtyReceived: e.target.value })}
+                          />
+                        </td>
+                        <td className="px-1 py-1">
+                          <input
+                            type="number"
+                            min="0"
+                            className="input py-1 text-xs"
+                            value={row.acceptedQty}
+                            onChange={(e) => updateRow(row.key, { acceptedQty: e.target.value })}
+                          />
+                        </td>
+                        <td className="px-2 py-1.5 text-slate-400">{rejectedQtyFor(row)}</td>
+                        <td className="px-1 py-1">
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            className="input py-1 text-xs"
+                            value={row.unitRate}
+                            onChange={(e) => updateRow(row.key, { unitRate: e.target.value })}
+                          />
+                        </td>
+                        <td className="px-2 py-1.5 text-slate-400">₹{amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                        <td className="px-1 py-1">
+                          <select className="input py-1 text-xs" value={row.gstPercent} onChange={(e) => updateRow(row.key, { gstPercent: e.target.value })}>
+                            <option value="">Select</option>
+                            <option value="5">5%</option>
+                            <option value="18">18%</option>
+                            <option value="40">40%</option>
+                          </select>
+                        </td>
+                        <td className="px-2 py-1.5 text-slate-400">
+                          ₹{gstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </td>
+                        <td className="px-2 py-1.5 font-medium">
+                          ₹{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </td>
+                        <td className="px-1 py-1">
+                          <input className="input py-1 text-xs" value={row.remarks} onChange={(e) => updateRow(row.key, { remarks: e.target.value })} />
+                        </td>
+                      </tr>
+                    );
+                  })
                 : grn?.items.map((item) => (
                     <tr key={item.id}>
                       <td className="px-2 py-1.5">{item.costCode?.code ?? '—'}</td>
@@ -591,18 +654,26 @@ export default function GoodsReceivedNoteDetail() {
                       <td className="px-2 py-1.5">{Number(item.actualQtyReceived)}</td>
                       <td className="px-2 py-1.5">{Number(item.acceptedQty)}</td>
                       <td className="px-2 py-1.5">{Number(item.rejectedQty)}</td>
+                      <td className="px-2 py-1.5">₹{Number(item.unitRate).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                      <td className="px-2 py-1.5">₹{Number(item.amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                      <td className="px-2 py-1.5">{Number(item.gstPercent)}%</td>
+                      <td className="px-2 py-1.5">₹{Number(item.gstAmount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                      <td className="px-2 py-1.5 font-medium">
+                        ₹{Number(item.totalAmount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </td>
                       <td className="px-2 py-1.5">{item.remarks ?? '—'}</td>
                     </tr>
                   ))}
               {isEditable && items.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-2 py-2 text-center text-slate-400">
+                  <td colSpan={13} className="px-2 py-2 text-center text-slate-400">
                     No items — create this GRN from an Approved Purchase Order.
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
+          </div>
         </div>
 
         {grn?.inventoryUpdatedAt && (

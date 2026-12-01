@@ -1538,6 +1538,16 @@ model GoodsReceivedNoteItem {
   actualQtyReceived Decimal  @db.Decimal(14, 2)
   acceptedQty       Decimal  @db.Decimal(14, 2)
   rejectedQty       Decimal  @default(0) @db.Decimal(14, 2)
+  /// unitRate/amount/gstPercent/gstAmount/totalAmount are the same
+  /// server-computed pricing block PO's rate/amount/gstPercent/gstAmount/
+  /// extendedPrice already use — see computeItemData in grn.service.ts.
+  /// amount = acceptedQty * unitRate (not qty), since a GRN bills what was
+  /// actually accepted, not what the challan claimed.
+  unitRate          Decimal  @default(0) @db.Decimal(14, 2)
+  amount            Decimal  @default(0) @db.Decimal(14, 2)
+  gstPercent        Decimal  @default(0) @db.Decimal(5, 2)
+  gstAmount         Decimal  @default(0) @db.Decimal(14, 2)
+  totalAmount       Decimal  @default(0) @db.Decimal(14, 2)
   remarks           String?
   sortOrder         Int      @default(0)
   createdAt         DateTime @default(now())

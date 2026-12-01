@@ -1121,6 +1121,11 @@ export interface GoodsReceivedNoteItem {
   actualQtyReceived: string | number;
   acceptedQty: string | number;
   rejectedQty: string | number;
+  unitRate: string | number;
+  amount: string | number;
+  gstPercent: string | number;
+  gstAmount: string | number;
+  totalAmount: string | number;
   remarks?: string | null;
   sortOrder: number;
 }
@@ -1174,6 +1179,8 @@ export interface GrnItemInput {
   qtyAsPerChallan: number;
   actualQtyReceived: number;
   acceptedQty: number;
+  unitRate?: number;
+  gstPercent?: number;
   remarks?: string;
 }
 

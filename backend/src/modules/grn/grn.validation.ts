@@ -9,6 +9,13 @@ const grnItemSchema = z
     qtyAsPerChallan: z.coerce.number().min(0),
     actualQtyReceived: z.coerce.number().min(0),
     acceptedQty: z.coerce.number().min(0),
+    unitRate: z.coerce.number().min(0).default(0),
+    // 0 means "not yet selected" (handled gracefully as no GST); once set,
+    // it must come from the GST % dropdown (5/18/40) — no free-typed slabs.
+    gstPercent: z.coerce
+      .number()
+      .refine((v) => [0, 5, 18, 40].includes(v), { message: 'GST % must be 5, 18, or 40' })
+      .default(0),
     remarks: z.string().trim().optional(),
   })
   .refine((item) => item.acceptedQty <= item.actualQtyReceived, {
