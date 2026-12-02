@@ -2669,3 +2669,91 @@ export const gstPaymentsApi = {
   summary: (registrationId: string, gstReturnMonth: number, gstReturnYear: number) =>
     apiClient.get('/gst/payments/summary', { params: { registrationId, gstReturnMonth, gstReturnYear } }).then((r) => r.data.data as GstPaymentSummary),
 };
+
+export type GstMatchStatusType =
+  | 'MATCHED'
+  | 'MISSING_IN_GSTR2B'
+  | 'MISSING_IN_HR_APP'
+  | 'AMOUNT_MISMATCH'
+  | 'INVOICE_NUMBER_MISMATCH'
+  | 'DUPLICATE_INVOICE'
+  | 'PENDING_VERIFICATION';
+
+export interface GstReconciliationRecord {
+  id: string;
+  registrationId: string;
+  registration?: { id: string; gstin: string; legalName: string };
+  gstMonth: number;
+  gstYear: number;
+  purchaseTransactionId?: string | null;
+  purchaseTransaction?: {
+    id: string;
+    supplierName?: string | null;
+    supplierGstin?: string | null;
+    supplierInvoiceNumber?: string | null;
+    supplierInvoiceDate?: string | null;
+    taxableAmount: string | number;
+    cgstAmount: string | number;
+    sgstAmount: string | number;
+    igstAmount: string | number;
+    itcEligibility: string;
+    project?: { id: string; projectName: string };
+  } | null;
+  gstr2bSupplierGstin?: string | null;
+  gstr2bInvoiceNumber?: string | null;
+  gstr2bInvoiceDate?: string | null;
+  gstr2bTaxableAmount?: string | number | null;
+  gstr2bCgstAmount?: string | number | null;
+  gstr2bSgstAmount?: string | number | null;
+  gstr2bIgstAmount?: string | number | null;
+  matchStatus: GstMatchStatusType;
+  importBatchId?: string | null;
+  verifiedById?: string | null;
+  verifiedBy?: { id: string; name: string } | null;
+  verifiedAt?: string | null;
+  remarks?: string | null;
+  createdAt: string;
+}
+
+export interface GstReconciliationFilters {
+  registrationId?: string;
+  gstMonth?: number;
+  gstYear?: number;
+  matchStatus?: GstMatchStatusType;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface Gstr2bImportRow {
+  supplierGstin?: string;
+  invoiceNumber?: string;
+  invoiceDate?: string;
+  taxableAmount: number;
+  cgstAmount: number;
+  sgstAmount: number;
+  igstAmount: number;
+}
+
+export interface GstReconciliationImportResult {
+  batchId: string;
+  totalRows: number;
+  matched: number;
+  amountMismatch: number;
+  invoiceMismatch: number;
+  missingInHrApp: number;
+  missingInGstr2b: number;
+  duplicate: number;
+}
+
+export const gstReconciliationApi = {
+  list: (filters?: GstReconciliationFilters) =>
+    apiClient
+      .get('/gst/reconciliation', { params: filters })
+      .then((r) => r.data as { data: GstReconciliationRecord[]; meta: { total: number; page: number; pageSize: number; totalPages: number } }),
+  summary: (registrationId: string, gstMonth: number, gstYear: number) =>
+    apiClient.get('/gst/reconciliation/summary', { params: { registrationId, gstMonth, gstYear } }).then((r) => r.data.data as Record<string, number>),
+  import: (payload: { registrationId: string; gstMonth: number; gstYear: number; fileName: string; rows: Gstr2bImportRow[] }) =>
+    apiClient.post('/gst/reconciliation/import', payload).then((r) => r.data.data as GstReconciliationImportResult),
+  verify: (id: string, payload: { matchStatus?: GstMatchStatusType; itcEligibility?: string; remarks?: string }) =>
+    apiClient.patch(`/gst/reconciliation/${id}/verify`, payload).then((r) => r.data.data as GstReconciliationRecord),
+};

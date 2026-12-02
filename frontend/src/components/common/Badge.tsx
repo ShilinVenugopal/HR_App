@@ -68,6 +68,12 @@ const COLOR_MAP: Record<string, string> = {
   PENDING_VERIFICATION: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
   MATCHED: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
   LOCKED: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+  // GSTR-2B reconciliation match statuses.
+  MISSING_IN_GSTR2B: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300',
+  MISSING_IN_HR_APP: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300',
+  AMOUNT_MISMATCH: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
+  INVOICE_NUMBER_MISMATCH: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+  DUPLICATE_INVOICE: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
 };
 
 const BADGE_LABEL_OVERRIDES: Record<string, string> = {
@@ -77,6 +83,11 @@ const BADGE_LABEL_OVERRIDES: Record<string, string> = {
   MANUAL: 'Manual',
   EXCEL_IMPORT: 'Excel Imported',
   CANCELLED_AT_SOURCE: 'Cancelled at Source',
+  MISSING_IN_GSTR2B: 'Missing in GSTR-2B',
+  MISSING_IN_HR_APP: 'Missing in HR App',
+  AMOUNT_MISMATCH: 'GST Amount Mismatch',
+  INVOICE_NUMBER_MISMATCH: 'Invoice Number Mismatch',
+  DUPLICATE_INVOICE: 'Duplicate Invoice',
 };
 
 export function Badge({ value, label }: { value: string; label?: string }) {
