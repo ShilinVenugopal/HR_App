@@ -276,6 +276,9 @@ enum NotificationType {
   TICKET_ASSIGNED
   TICKET_COMMENT_ADDED
   TICKET_STATUS_CHANGED
+  GST_SETOFF_PENDING
+  GST_SETOFF_APPROVED
+  GST_SETOFF_RETURNED
 }
 
 enum TicketPriority {
@@ -451,6 +454,7 @@ model User {
   gstReconciliationsVerified GstReconciliationRecord[] @relation("GstReconciliationRecordVerifiedBy")
   gstSetoffsCreated          GstSetoffCalculation[]    @relation("GstSetoffCreatedBy")
   gstSetoffsSubmitted        GstSetoffCalculation[]    @relation("GstSetoffSubmittedBy")
+  gstSetoffsCurrentApprover  GstSetoffCalculation[]    @relation("GstSetoffCurrentApprover")
   gstSetoffsApproved         GstSetoffCalculation[]    @relation("GstSetoffApprovedBy")
   gstPaymentsCreated         GstPaymentRegister[]      @relation("GstPaymentRegisterCreatedBy")
   gstApprovalsActed          GstApproval[]             @relation("GstApprovalActedBy")
@@ -2915,12 +2919,13 @@ model GstSetoffCalculation {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  registration GstRegistration       @relation(fields: [registrationId], references: [id])
-  createdBy    User                  @relation("GstSetoffCreatedBy", fields: [createdById], references: [id])
-  submittedBy  User?                 @relation("GstSetoffSubmittedBy", fields: [submittedById], references: [id])
-  approvedBy   User?                 @relation("GstSetoffApprovedBy", fields: [approvedById], references: [id])
-  reopenedFrom GstSetoffCalculation? @relation("GstSetoffVersionChain", fields: [reopenedFromId], references: [id])
-  reopenedInto GstSetoffCalculation? @relation("GstSetoffVersionChain")
+  registration    GstRegistration       @relation(fields: [registrationId], references: [id])
+  createdBy       User                  @relation("GstSetoffCreatedBy", fields: [createdById], references: [id])
+  submittedBy     User?                 @relation("GstSetoffSubmittedBy", fields: [submittedById], references: [id])
+  currentApprover User?                 @relation("GstSetoffCurrentApprover", fields: [currentApproverId], references: [id])
+  approvedBy      User?                 @relation("GstSetoffApprovedBy", fields: [approvedById], references: [id])
+  reopenedFrom    GstSetoffCalculation? @relation("GstSetoffVersionChain", fields: [reopenedFromId], references: [id])
+  reopenedInto    GstSetoffCalculation? @relation("GstSetoffVersionChain")
 
   @@unique([registrationId, gstMonth, gstYear, version])
   @@map("gst_setoff_calculations")

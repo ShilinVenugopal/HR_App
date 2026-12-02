@@ -145,6 +145,7 @@ export const NAV_ITEMS: NavEntry[] = [
       { module: 'GST_DASHBOARD', label: 'GST Dashboard', path: '/gst/dashboard', icon: LayoutDashboard },
       { module: 'GST_SALES', label: 'Output GST (Sales)', path: '/gst/sales', icon: Receipt },
       { module: 'GST_PURCHASES', label: 'Input GST (Purchases)', path: '/gst/purchases', icon: PackageCheck },
+      { module: 'GST_SETOFF', label: 'GST Set-off Calculation', path: '/gst/setoff', icon: Scale },
       { module: 'GST_SETTINGS', label: 'GST Settings', path: '/gst/settings', icon: SlidersHorizontal },
     ],
   },

@@ -50,6 +50,7 @@ import gstSettingsRoutes from './modules/gstSettings/gstSettings.routes';
 import gstSalesRoutes from './modules/gstSales/gstSales.routes';
 import gstPurchasesRoutes from './modules/gstPurchases/gstPurchases.routes';
 import gstDashboardRoutes from './modules/gstDashboard/gstDashboard.routes';
+import gstSetoffRoutes from './modules/gstSetoff/gstSetoff.routes';
 import bankTransactionsRoutes from './modules/bankTransactions/bankTransactions.routes';
 import bankReconciliationRoutes from './modules/bankReconciliation/bankReconciliation.routes';
 
@@ -121,6 +122,7 @@ api.use('/gst', gstSettingsRoutes);
 api.use('/gst/sales', gstSalesRoutes);
 api.use('/gst/purchases', gstPurchasesRoutes);
 api.use('/gst/dashboard', gstDashboardRoutes);
+api.use('/gst/setoff', gstSetoffRoutes);
 
 app.use(env.apiPrefix, api);
 

@@ -2529,3 +2529,84 @@ export interface GstDashboardFilters {
 export const gstDashboardApi = {
   get: (filters?: GstDashboardFilters) => apiClient.get('/gst/dashboard', { params: filters }).then((r) => r.data.data as GstDashboardSummary),
 };
+
+// ─────────────────────────────────────────────────────────────────────────
+// GST MANAGEMENT — Set-off Calculation
+// ─────────────────────────────────────────────────────────────────────────
+
+export type GstSetoffStatusType = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'LOCKED';
+
+export interface GstSetoffMatrixRow {
+  description: string;
+  igst: number;
+  cgst: number;
+  sgst: number;
+}
+
+export interface GstSetoffCalculation {
+  id: string;
+  registrationId: string;
+  registration?: { id: string; gstin: string; legalName: string };
+  gstMonth: number;
+  gstYear: number;
+  version: number;
+  isCurrent: boolean;
+  status: GstSetoffStatusType;
+  outputCgst: string | number;
+  outputSgst: string | number;
+  outputIgst: string | number;
+  openingItcCgst: string | number;
+  openingItcSgst: string | number;
+  openingItcIgst: string | number;
+  currentItcCgst: string | number;
+  currentItcSgst: string | number;
+  currentItcIgst: string | number;
+  ineligibleItc: string | number;
+  itcReversal: string | number;
+  itcReclaim: string | number;
+  setoffMatrix?: GstSetoffMatrixRow[] | null;
+  balancePayableCgst: string | number;
+  balancePayableSgst: string | number;
+  balancePayableIgst: string | number;
+  closingItcCgst: string | number;
+  closingItcSgst: string | number;
+  closingItcIgst: string | number;
+  currentApproverId?: string | null;
+  currentApprover?: { id: string; name: string; email: string } | null;
+  submittedById?: string | null;
+  submittedBy?: { id: string; name: string; email: string } | null;
+  submittedAt?: string | null;
+  approvedById?: string | null;
+  approvedBy?: { id: string; name: string; email: string } | null;
+  approvedAt?: string | null;
+  reopenedFromId?: string | null;
+  reopenReason?: string | null;
+  createdBy?: { id: string; name: string; email: string };
+  createdAt: string;
+  approvalHistory?: ApprovalRecord[];
+}
+
+export interface GstSetoffFilters {
+  registrationId?: string;
+  gstMonth?: number;
+  gstYear?: number;
+  status?: GstSetoffStatusType;
+  page?: number;
+  pageSize?: number;
+}
+
+export const gstSetoffApi = {
+  list: (filters?: GstSetoffFilters) =>
+    apiClient.get('/gst/setoff', { params: filters }).then((r) => r.data as { data: GstSetoffCalculation[]; meta: { total: number; page: number; pageSize: number; totalPages: number } }),
+  get: (id: string) => apiClient.get(`/gst/setoff/${id}`).then((r) => r.data.data as GstSetoffCalculation),
+  approvers: () => apiClient.get('/gst/setoff/approvers').then((r) => r.data.data as ApproverOption[]),
+  calculate: (registrationId: string, gstMonth: number, gstYear: number) =>
+    apiClient.post('/gst/setoff/calculate', { registrationId, gstMonth, gstYear }).then((r) => r.data.data as GstSetoffCalculation),
+  saveDraft: (id: string, payload: { itcReversal?: number; itcReclaim?: number }) =>
+    apiClient.put(`/gst/setoff/${id}`, payload).then((r) => r.data.data as GstSetoffCalculation),
+  submit: (id: string, approverId: string) => apiClient.post(`/gst/setoff/${id}/submit`, { approverId }).then((r) => r.data.data as GstSetoffCalculation),
+  approve: (id: string, comments?: string) => apiClient.post(`/gst/setoff/${id}/approve`, { comments }).then((r) => r.data.data as GstSetoffCalculation),
+  returnToSubmitter: (id: string, comments: string) => apiClient.post(`/gst/setoff/${id}/return`, { comments }).then((r) => r.data.data as GstSetoffCalculation),
+  lock: (id: string) => apiClient.patch(`/gst/setoff/${id}/lock`).then((r) => r.data.data as GstSetoffCalculation),
+  reopen: (id: string, reason: string) => apiClient.post(`/gst/setoff/${id}/reopen`, { reason }).then((r) => r.data.data as GstSetoffCalculation),
+};
