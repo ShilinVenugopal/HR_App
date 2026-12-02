@@ -29,6 +29,7 @@ import SubcontractorPayments from './pages/SubcontractorPayments';
 import SubcontractorPaymentDue from './pages/SubcontractorPaymentDue';
 import BankAccountManagement from './pages/BankAccountManagement';
 import GstSettings from './pages/GstSettings';
+import GstDashboard from './pages/GstDashboard';
 import GstSalesRegister from './pages/GstSalesRegister';
 import GstPurchaseRegister from './pages/GstPurchaseRegister';
 import BankTransactions from './pages/BankTransactions';
@@ -85,6 +86,7 @@ export default function App() {
           <Route path="/bank-transactions" element={<BankTransactions />} />
           <Route path="/bank-reconciliation" element={<BankReconciliation />} />
           <Route path="/gst/settings" element={<GstSettings />} />
+          <Route path="/gst/dashboard" element={<GstDashboard />} />
           <Route path="/gst/sales" element={<GstSalesRegister />} />
           <Route path="/gst/purchases" element={<GstPurchaseRegister />} />
           <Route path="/site-accounts" element={<SiteAccounts />} />

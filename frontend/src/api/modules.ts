@@ -2476,3 +2476,56 @@ export const gstPurchasesApi = {
   sync: (registrationId: string) =>
     apiClient.post('/gst/purchases/sync', { registrationId }).then((r) => r.data.data as { grn: GstSyncResult; subcontractor: GstSyncResult }),
 };
+
+// ─────────────────────────────────────────────────────────────────────────
+// GST MANAGEMENT — Dashboard
+// ─────────────────────────────────────────────────────────────────────────
+
+export interface GstTaxHeadAmounts {
+  cgst: number;
+  sgst: number;
+  igst: number;
+}
+
+export interface GstDashboardSetoff {
+  id: string;
+  version: number;
+  status: 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'LOCKED';
+  output: GstTaxHeadAmounts;
+  itcUtilised: GstTaxHeadAmounts;
+  balancePayable: GstTaxHeadAmounts;
+  closingItc: GstTaxHeadAmounts;
+}
+
+export interface GstDashboardPayments {
+  igstPaid: number;
+  cgstPaid: number;
+  sgstPaid: number;
+  interest: number;
+  lateFees: number;
+  otherAmount: number;
+}
+
+export interface GstDashboardSummary {
+  filters: { registrationId: string | null; projectId: string | null; costCodeId: string | null; gstMonth: number; gstYear: number };
+  output: GstTaxHeadAmounts & { taxableAmount: number; total: number };
+  input: GstTaxHeadAmounts & { taxableAmount: number; total: number };
+  itcByEligibility: Record<GstItcEligibility, number>;
+  totalGstLiability: number;
+  setoff: GstDashboardSetoff | null;
+  payments: GstDashboardPayments | null;
+  paymentStatus: 'FULLY_PAID' | 'PARTIALLY_PAID' | 'UNPAID' | 'NOT_APPLICABLE';
+  returnFilingStatus: string;
+}
+
+export interface GstDashboardFilters {
+  registrationId?: string;
+  projectId?: string;
+  costCodeId?: string;
+  gstMonth?: number;
+  gstYear?: number;
+}
+
+export const gstDashboardApi = {
+  get: (filters?: GstDashboardFilters) => apiClient.get('/gst/dashboard', { params: filters }).then((r) => r.data.data as GstDashboardSummary),
+};
