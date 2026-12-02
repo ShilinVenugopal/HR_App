@@ -72,6 +72,11 @@ enum ModuleName {
   GST_PAYMENTS
   GST_HEADS
   GST_SETTINGS
+  TDS_DASHBOARD
+  TDS_RECEIVABLE
+  TDS_PAYABLE
+  TDS_RECONCILIATION
+  TDS_DEPOSITS
 }
 
 enum CandidateStatus {
@@ -459,6 +464,14 @@ model User {
   gstPaymentsCreated         GstPaymentRegister[]      @relation("GstPaymentRegisterCreatedBy")
   gstApprovalsActed          GstApproval[]             @relation("GstApprovalActedBy")
 
+  vendorBillsCreated         VendorBill[]               @relation("VendorBillCreatedBy")
+  vendorBillsUpdated         VendorBill[]               @relation("VendorBillUpdatedBy")
+  vendorPaymentsCreated      VendorPaymentTransaction[] @relation("VendorPaymentCreatedBy")
+  vendorPaymentsUpdated      VendorPaymentTransaction[] @relation("VendorPaymentUpdatedBy")
+  tdsImportBatchesImported   TdsImportBatch[]           @relation("TdsImportBatchImportedBy")
+  tdsReconciliationsVerified TdsReconciliationRecord[]  @relation("TdsReconciliationVerifiedBy")
+  tdsDepositsCreated         TdsDepositRegister[]       @relation("TdsDepositCreatedBy")
+
   @@index([role])
   @@index([status])
   @@map("users")
@@ -506,6 +519,9 @@ model Project {
   manualWageEntries       ManualWageEntry[]
   gstSalesTransactions    GstSalesTransaction[]
   gstPurchaseTransactions GstPurchaseTransaction[]
+  tdsReceivables          TdsReceivable[]
+  tdsPayables             TdsPayable[]
+  vendorBills             VendorBill[]
 
   @@index([status])
   @@map("projects")
@@ -1218,6 +1234,7 @@ model Vendor {
   updatedBy User? @relation("VendorUpdatedBy", fields: [updatedById], references: [id])
 
   purchaseOrders PurchaseOrder[]
+  vendorBills    VendorBill[]
 
   @@index([name])
   @@index([productName])
@@ -1772,6 +1789,11 @@ model BillingPayment {
   /// TDS deducted by the client against this payment — same backward-
   /// compatible default-0 reasoning as gstAmountReceived.
   tdsAmountDeducted Decimal  @default(0) @db.Decimal(14, 2)
+  /// Section/rate the client cited for the deduction above — captured here,
+  /// at the point of entry, so the TDS module's auto-sync carries real data
+  /// instead of just a bare amount.
+  tdsSection        String?
+  tdsPercentage     Decimal? @db.Decimal(5, 2)
   paymentDate       DateTime
   remarks           String?
   /// Which registered company bank account this payment was received into
@@ -2273,6 +2295,9 @@ model SubcontractorBill {
   gstAmount            Decimal               @default(0) @db.Decimal(14, 2)
   /// 1-10, optional — no TDS percentage means no TDS deduction applies.
   tdsPercentage        Int?
+  /// Section cited for the deduction above — captured here so the TDS
+  /// module's auto-sync carries real data instead of just a bare amount.
+  tdsSection           String?
   tdsAmount            Decimal               @default(0) @db.Decimal(14, 2)
   tdsCalculationMode   TdsCalculationMode    @default(AUTO)
   tollAmount           Decimal               @default(0) @db.Decimal(14, 2)
@@ -2389,6 +2414,7 @@ enum BankSourceModule {
   SITE_ACCOUNTS
   MANUAL
   TRANSFER
+  VENDOR_PAYMENTS
 }
 
 enum BankReconciliationStatus {
@@ -2423,6 +2449,7 @@ model BankAccount {
   reconciliations       BankReconciliation[]
   billingPayments       BillingPayment[]
   subcontractorPayments SubcontractorPaymentTransaction[]
+  vendorPayments        VendorPaymentTransaction[]
   advances              Advance[]
   wageRecords           WageRecord[]
   siteAccountStatements SiteAccountStatement[]
@@ -2973,4 +3000,301 @@ model GstApproval {
 
   @@index([documentType, documentId])
   @@map("gst_approvals")
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// TDS MANAGEMENT MODULE
+//
+// Tracks TDS Receivable (deducted by customers from our sales) and TDS
+// Payable (deducted by us from vendors/subcontractors), reconciles both
+// against Form 26AS/AIS, and records quarterly deposits with the Income Tax
+// Department. Mirrors the GST module's conventions throughout: soft-
+// reference sync columns are plain non-FK `String? @unique` scalars (never
+// a real Prisma relation — an `onDelete: SetNull` FK on one of these
+// silently defeated CANCELLED_AT_SOURCE detection during GST development),
+// `financialYear Int` stores the FY start year (2026 = FY2026-27), and
+// synced rows are flipped to CANCELLED_AT_SOURCE rather than deleted when
+// their source payment/bill disappears.
+// ─────────────────────────────────────────────────────────────────────────
+
+enum TdsPartyType {
+  CUSTOMER
+  VENDOR
+  SUBCONTRACTOR
+}
+
+/// AUTO_* rows are pulled from their source module by an explicit Sync
+/// action; MANUAL rows are typed in directly; EXCEL_IMPORT rows come from a
+/// bulk upload. Mirrors GstSalesSourceType/GstPurchaseSourceType.
+enum TdsSourceType {
+  AUTO_BILLING_PAYMENT
+  AUTO_VENDOR_PAYMENT
+  AUTO_SUBCONTRACTOR_PAYMENT
+  MANUAL
+  EXCEL_IMPORT
+}
+
+/// Mirrors GstTransactionStatus — a synced row whose source payment/bill is
+/// edited away or deleted is flipped to CANCELLED_AT_SOURCE, never
+/// hard-deleted, so audit history and any already-reconciled/deposited
+/// period survives.
+enum TdsTransactionStatus {
+  ACTIVE
+  CANCELLED_AT_SOURCE
+}
+
+/// Simple per-row manual reconciliation marking, independent of whether a
+/// Form 26AS/AIS statement was ever uploaded and matched.
+enum TdsReconciliationStatus {
+  NOT_RECONCILED
+  PARTIALLY_RECONCILED
+  RECONCILED
+}
+
+/// Form 26AS/AIS upload match-engine statuses — mirrors GstMatchStatus.
+enum TdsMatchStatus {
+  MATCHED
+  MISSING_IN_26AS
+  MISSING_IN_BOOKS
+  AMOUNT_MISMATCH
+  DUPLICATE_ENTRY
+  PENDING_VERIFICATION
+}
+
+enum TdsImportModule {
+  RECEIVABLE
+  PAYABLE
+  FORM_26AS
+}
+
+enum VendorPaymentStatus {
+  PROCESSED
+  PAID
+}
+
+/// TDS on Sales (Receivable) — one row per customer invoice's TDS-deducted
+/// entry. Auto-synced rows carry sourceBillingPaymentId and are kept in
+/// sync by an explicit Sync action reading BillingPayment; manual/Excel
+/// rows leave it null. Customer name is captured here as a plain string
+/// (there is no separate Customer entity in this app — it's normally
+/// Project.clientName) so manual entries don't require a project at all
+/// times, though auto-synced ones always carry the source project.
+model TdsReceivable {
+  id                     String                  @id @default(uuid())
+  projectId              String
+  sourceType             TdsSourceType
+  sourceBillingPaymentId String?                 @unique
+  status                 TdsTransactionStatus    @default(ACTIVE)
+  customerName           String
+  invoiceNumber          String?
+  invoiceDate            DateTime?
+  invoiceAmount          Decimal                 @default(0) @db.Decimal(14, 2)
+  paymentReceived        Decimal                 @default(0) @db.Decimal(14, 2)
+  tdsSection             String?
+  tdsPercentage          Decimal?                @db.Decimal(5, 2)
+  tdsDeductedAmount      Decimal                 @default(0) @db.Decimal(14, 2)
+  paymentDate            DateTime?
+  financialYear          Int
+  reconciliationStatus   TdsReconciliationStatus @default(NOT_RECONCILED)
+  remarks                String?
+  createdById            String
+  updatedById            String?
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+
+  project               Project                   @relation(fields: [projectId], references: [id])
+  reconciliationRecords TdsReconciliationRecord[]
+
+  @@index([projectId])
+  @@index([financialYear])
+  @@index([status])
+  @@index([reconciliationStatus])
+  @@map("tds_receivables")
+}
+
+/// Minimal new vendor invoice tracker — there is no existing vendor
+/// invoice/payment concept anywhere in Procurement/Vendor/PO/GRN. This is
+/// wholly new functionality living in the TDS module. netPayableAmount is
+/// always invoiceAmount - tdsAmount, server-computed, never trusted from
+/// the client — mirrors SubcontractorBill's grossBillAmount/
+/// netPayableAmount computation exactly, so TDS automatically reduces the
+/// outstanding payable balance by construction (outstanding =
+/// netPayableAmount - sum(PAID VendorPaymentTransaction.amountProcessed),
+/// computed on read, never stored).
+model VendorBill {
+  id                 String             @id @default(uuid())
+  projectId          String
+  vendorId           String
+  invoiceNumber      String
+  invoiceDate        DateTime
+  invoiceAmount      Decimal            @db.Decimal(14, 2)
+  tdsSection         String?
+  tdsPercentage      Decimal?           @db.Decimal(5, 2)
+  tdsAmount          Decimal            @default(0) @db.Decimal(14, 2)
+  tdsCalculationMode TdsCalculationMode @default(AUTO)
+  /// invoiceAmount - tdsAmount.
+  netPayableAmount   Decimal            @default(0) @db.Decimal(14, 2)
+  financialYear      Int
+  remarks            String?
+  createdById        String
+  updatedById        String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  project   Project                    @relation(fields: [projectId], references: [id])
+  vendor    Vendor                     @relation(fields: [vendorId], references: [id])
+  createdBy User                       @relation("VendorBillCreatedBy", fields: [createdById], references: [id])
+  updatedBy User?                      @relation("VendorBillUpdatedBy", fields: [updatedById], references: [id])
+  payments  VendorPaymentTransaction[]
+
+  @@unique([vendorId, invoiceNumber])
+  @@index([projectId])
+  @@index([vendorId])
+  @@index([financialYear])
+  @@map("vendor_bills")
+}
+
+model VendorPaymentTransaction {
+  id                String              @id @default(uuid())
+  billId            String
+  paymentDate       DateTime
+  amountProcessed   Decimal             @default(0) @db.Decimal(14, 2)
+  /// Its own running total, tracked for audit/completeness — never folded
+  /// back into amountProcessed a second time, same convention as
+  /// SubcontractorPaymentTransaction.tdsAmountDeducted.
+  tdsAmountDeducted Decimal             @default(0) @db.Decimal(14, 2)
+  paymentReference  String?
+  remarks           String?
+  status            VendorPaymentStatus @default(PROCESSED)
+  bankAccountId     String?
+  createdById       String
+  updatedById       String?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  bill        VendorBill   @relation(fields: [billId], references: [id], onDelete: Cascade)
+  bankAccount BankAccount? @relation(fields: [bankAccountId], references: [id])
+  createdBy   User         @relation("VendorPaymentCreatedBy", fields: [createdById], references: [id])
+  updatedBy   User?        @relation("VendorPaymentUpdatedBy", fields: [updatedById], references: [id])
+
+  @@index([billId])
+  @@map("vendor_payment_transactions")
+}
+
+/// TDS on Payables — unified Vendor + Subcontractor register, distinguished
+/// by partyType. One row per source bill (not per payment instalment),
+/// since TDS is set once per invoice on both VendorBill and
+/// SubcontractorBill. Both soft-reference columns are plain non-FK
+/// `String? @unique` scalars, same reasoning as TdsReceivable.
+model TdsPayable {
+  id                        String                  @id @default(uuid())
+  projectId                 String
+  partyType                 TdsPartyType
+  partyName                 String
+  sourceType                TdsSourceType
+  sourceVendorBillId        String?                 @unique
+  sourceSubcontractorBillId String?                 @unique
+  status                    TdsTransactionStatus    @default(ACTIVE)
+  invoiceNumber             String?
+  invoiceDate               DateTime?
+  invoiceAmount             Decimal                 @default(0) @db.Decimal(14, 2)
+  tdsSection                String?
+  tdsPercentage             Decimal?                @db.Decimal(5, 2)
+  tdsDeductedAmount         Decimal                 @default(0) @db.Decimal(14, 2)
+  actualNetPaymentAmount    Decimal                 @default(0) @db.Decimal(14, 2)
+  paymentDate               DateTime?
+  financialYear             Int
+  reconciliationStatus      TdsReconciliationStatus @default(NOT_RECONCILED)
+  remarks                   String?
+  createdById               String
+  updatedById               String?
+  createdAt                 DateTime                @default(now())
+  updatedAt                 DateTime                @updatedAt
+
+  project               Project                   @relation(fields: [projectId], references: [id])
+  reconciliationRecords TdsReconciliationRecord[]
+
+  @@index([projectId])
+  @@index([partyType])
+  @@index([financialYear])
+  @@index([status])
+  @@index([reconciliationStatus])
+  @@map("tds_payables")
+}
+
+model TdsImportBatch {
+  id             String          @id @default(uuid())
+  module         TdsImportModule
+  fileName       String
+  financialYear  Int?
+  totalRows      Int             @default(0)
+  imported       Int             @default(0)
+  updated        Int             @default(0)
+  skipped        Int             @default(0)
+  failed         Int             @default(0)
+  errorReportUrl String?
+  importedById   String
+  importedAt     DateTime        @default(now())
+
+  importedBy User @relation("TdsImportBatchImportedBy", fields: [importedById], references: [id])
+
+  @@index([module])
+  @@map("tds_import_batches")
+}
+
+/// One row per Form 26AS/AIS statement line compared against TdsReceivable
+/// or TdsPayable. `side` = CUSTOMER means the statement covers TDS
+/// customers deducted on us (receivable side); VENDOR/SUBCONTRACTOR means
+/// it covers TDS we deducted and deposited (payable side) — two separate
+/// uploads, one match engine. receivableId/payableId are real FKs here
+/// (safe — TdsReceivable/TdsPayable rows are never hard-deleted once
+/// referenced, same convention as GstReconciliationRecord).
+model TdsReconciliationRecord {
+  id                 String         @id @default(uuid())
+  side               TdsPartyType
+  financialYear      Int
+  receivableId       String?
+  payableId          String?
+  statementPartyName String?
+  statementSection   String?
+  statementAmount    Decimal?       @db.Decimal(14, 2)
+  statementDate      DateTime?
+  matchStatus        TdsMatchStatus @default(PENDING_VERIFICATION)
+  importBatchId      String?
+  verifiedById       String?
+  verifiedAt         DateTime?
+  remarks            String?
+  createdAt          DateTime       @default(now())
+
+  receivable TdsReceivable? @relation(fields: [receivableId], references: [id])
+  payable    TdsPayable?    @relation(fields: [payableId], references: [id])
+  verifiedBy User?          @relation("TdsReconciliationVerifiedBy", fields: [verifiedById], references: [id])
+
+  @@index([financialYear])
+  @@index([matchStatus])
+  @@map("tds_reconciliation_records")
+}
+
+/// Challan-based quarterly TDS deposit register — byte-for-byte mirror of
+/// GstPaymentRegister's shape.
+model TdsDepositRegister {
+  id              String   @id @default(uuid())
+  financialYear   Int
+  quarter         Int
+  paymentDate     DateTime
+  challanNumber   String?
+  bsrCode         String?
+  amountDeposited Decimal  @default(0) @db.Decimal(14, 2)
+  interest        Decimal  @default(0) @db.Decimal(14, 2)
+  lateFees        Decimal  @default(0) @db.Decimal(14, 2)
+  proofUrl        String?
+  remarks         String?
+  createdById     String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  createdBy User @relation("TdsDepositCreatedBy", fields: [createdById], references: [id])
+
+  @@index([financialYear, quarter])
+  @@map("tds_deposit_register")
 }

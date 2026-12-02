@@ -43,7 +43,12 @@ export type ModuleName =
   | 'GST_RECONCILIATION'
   | 'GST_PAYMENTS'
   | 'GST_HEADS'
-  | 'GST_SETTINGS';
+  | 'GST_SETTINGS'
+  | 'TDS_DASHBOARD'
+  | 'TDS_RECEIVABLE'
+  | 'TDS_PAYABLE'
+  | 'TDS_RECONCILIATION'
+  | 'TDS_DEPOSITS';
 
 export const ALL_MODULES: ModuleName[] = [
   'DASHBOARD',
@@ -76,6 +81,11 @@ export const ALL_MODULES: ModuleName[] = [
   'GST_PAYMENTS',
   'GST_HEADS',
   'GST_SETTINGS',
+  'TDS_DASHBOARD',
+  'TDS_RECEIVABLE',
+  'TDS_PAYABLE',
+  'TDS_RECONCILIATION',
+  'TDS_DEPOSITS',
 ];
 
 export const MODULE_LABELS: Record<ModuleName, string> = {
@@ -109,6 +119,11 @@ export const MODULE_LABELS: Record<ModuleName, string> = {
   GST_PAYMENTS: 'GST Payment Register',
   GST_HEADS: 'GST Heads',
   GST_SETTINGS: 'GST Settings',
+  TDS_DASHBOARD: 'TDS Dashboard',
+  TDS_RECEIVABLE: 'TDS Receivable',
+  TDS_PAYABLE: 'TDS Payable',
+  TDS_RECONCILIATION: 'TDS Reconciliation',
+  TDS_DEPOSITS: 'TDS Deposit Register',
 };
 
 export const ROLE_LABELS: Record<Role, string> = {
