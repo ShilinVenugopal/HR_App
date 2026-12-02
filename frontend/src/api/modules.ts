@@ -2604,6 +2604,32 @@ export const gstDashboardApi = {
 };
 
 // ─────────────────────────────────────────────────────────────────────────
+// GST MANAGEMENT — Monthly Summary Report
+// ─────────────────────────────────────────────────────────────────────────
+
+export interface GstMonthlySummaryReport {
+  fyStartYear: number;
+  fyLabel: string;
+  months: GstDashboardSummary[];
+  totals: {
+    outputCgst: number;
+    outputSgst: number;
+    outputIgst: number;
+    inputCgst: number;
+    inputSgst: number;
+    inputIgst: number;
+    totalGstLiability: number;
+    balancePayable: number;
+    paid: number;
+  };
+}
+
+export const gstReportsApi = {
+  monthlySummary: (registrationId: string, fyStartYear: number) =>
+    apiClient.get('/gst/reports/monthly-summary', { params: { registrationId, fyStartYear } }).then((r) => r.data.data as GstMonthlySummaryReport),
+};
+
+// ─────────────────────────────────────────────────────────────────────────
 // GST MANAGEMENT — Set-off Calculation
 // ─────────────────────────────────────────────────────────────────────────
 

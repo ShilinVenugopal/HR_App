@@ -35,6 +35,7 @@ import GstPurchaseRegister from './pages/GstPurchaseRegister';
 import GstSetoffCalculation from './pages/GstSetoffCalculation';
 import GstPaymentRegister from './pages/GstPaymentRegister';
 import GstReconciliation from './pages/GstReconciliation';
+import GstMonthlySummaryReport from './pages/GstMonthlySummaryReport';
 import BankTransactions from './pages/BankTransactions';
 import BankReconciliation from './pages/BankReconciliation';
 import SiteAccounts from './pages/SiteAccounts';
@@ -95,6 +96,7 @@ export default function App() {
           <Route path="/gst/setoff" element={<GstSetoffCalculation />} />
           <Route path="/gst/payments" element={<GstPaymentRegister />} />
           <Route path="/gst/reconciliation" element={<GstReconciliation />} />
+          <Route path="/gst/reports/monthly-summary" element={<GstMonthlySummaryReport />} />
           <Route path="/site-accounts" element={<SiteAccounts />} />
           <Route path="/site-accounts/:id" element={<SiteAccountDetail />} />
           <Route path="/cost-code-master" element={<CostCodeMaster />} />

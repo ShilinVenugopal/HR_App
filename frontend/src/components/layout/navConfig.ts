@@ -148,6 +148,7 @@ export const NAV_ITEMS: NavEntry[] = [
       { module: 'GST_SETOFF', label: 'GST Set-off Calculation', path: '/gst/setoff', icon: Scale },
       { module: 'GST_RECONCILIATION', label: 'GST Reconciliation', path: '/gst/reconciliation', icon: ListChecks },
       { module: 'GST_PAYMENTS', label: 'GST Payment Register', path: '/gst/payments', icon: Banknote },
+      { module: 'GST_DASHBOARD', label: 'Monthly GST Summary', path: '/gst/reports/monthly-summary', icon: FileSpreadsheet },
       { module: 'GST_SETTINGS', label: 'GST Settings', path: '/gst/settings', icon: SlidersHorizontal },
     ],
   },
