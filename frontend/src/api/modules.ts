@@ -2610,3 +2610,62 @@ export const gstSetoffApi = {
   lock: (id: string) => apiClient.patch(`/gst/setoff/${id}/lock`).then((r) => r.data.data as GstSetoffCalculation),
   reopen: (id: string, reason: string) => apiClient.post(`/gst/setoff/${id}/reopen`, { reason }).then((r) => r.data.data as GstSetoffCalculation),
 };
+
+export interface GstPaymentRecord {
+  id: string;
+  registrationId: string;
+  registration?: { id: string; gstin: string; legalName: string };
+  gstReturnMonth: number;
+  gstReturnYear: number;
+  paymentDate: string;
+  challanNumber?: string | null;
+  igstPaid: string | number;
+  cgstPaid: string | number;
+  sgstPaid: string | number;
+  interest: string | number;
+  lateFees: string | number;
+  otherAmount: string | number;
+  proofUrl?: string | null;
+  remarks?: string | null;
+  createdBy?: { id: string; name: string };
+  createdAt: string;
+}
+
+export interface GstPaymentInput {
+  registrationId: string;
+  gstReturnMonth: number;
+  gstReturnYear: number;
+  paymentDate: string;
+  challanNumber?: string;
+  igstPaid?: number;
+  cgstPaid?: number;
+  sgstPaid?: number;
+  interest?: number;
+  lateFees?: number;
+  otherAmount?: number;
+  proofUrl?: string;
+  remarks?: string;
+}
+
+export interface GstPaymentFilters {
+  registrationId?: string;
+  gstReturnMonth?: number;
+  gstReturnYear?: number;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface GstPaymentSummary {
+  setoffStatus: GstSetoffStatusType | null;
+  liability: { igst: number; cgst: number; sgst: number; total: number };
+  paid: { igst: number; cgst: number; sgst: number; interest: number; lateFees: number; otherAmount: number; total: number };
+  outstanding: { igst: number; cgst: number; sgst: number; total: number };
+}
+
+export const gstPaymentsApi = {
+  ...createResourceApi<GstPaymentRecord>('/gst/payments'),
+  list: (filters?: GstPaymentFilters) =>
+    apiClient.get('/gst/payments', { params: filters }).then((r) => r.data as { data: GstPaymentRecord[]; meta: { total: number; page: number; pageSize: number; totalPages: number } }),
+  summary: (registrationId: string, gstReturnMonth: number, gstReturnYear: number) =>
+    apiClient.get('/gst/payments/summary', { params: { registrationId, gstReturnMonth, gstReturnYear } }).then((r) => r.data.data as GstPaymentSummary),
+};
