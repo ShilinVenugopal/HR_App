@@ -278,6 +278,154 @@ export async function deleteGstPurchaseTransaction(req: Request, id: string, met
   });
 }
 
+function normalizeGstin(v?: string | null): string {
+  return (v ?? '').trim().toUpperCase();
+}
+
+function normalizeInvoiceNumber(v?: string | null): string {
+  return (v ?? '').trim().toUpperCase().replace(/\s+/g, '');
+}
+
+function invoiceKey(gstin?: string | null, invoiceNumber?: string | null): string | null {
+  const g = normalizeGstin(gstin);
+  const i = normalizeInvoiceNumber(invoiceNumber);
+  return g && i ? `${g}|${i}` : null;
+}
+
+export interface GstPurchaseBulkRow {
+  rowNumber: number;
+  projectId: string;
+  costCodeId?: string;
+  purchaseCategory: GstPurchaseCategory;
+  supplierName: string;
+  supplierGstin?: string;
+  supplierInvoiceNumber?: string;
+  supplierInvoiceDate?: Date;
+  description?: string;
+  taxableAmount: number;
+  cgstAmount?: number;
+  sgstAmount?: number;
+  igstAmount?: number;
+  itcEligibility?: GstItcEligibility;
+  rcmApplicable?: boolean;
+  remarks?: string;
+}
+
+export interface GstBulkImportFailure {
+  rowNumber: number;
+  reason: string;
+}
+
+export interface GstBulkImportResult {
+  batchId: string;
+  total: number;
+  imported: number;
+  skipped: number;
+  failed: number;
+  failures: GstBulkImportFailure[];
+}
+
+/// Excel import never duplicates a record that's already in the register —
+/// whether that record got there via auto-sync, manual entry, or an earlier
+/// import — by checking the (Supplier GSTIN, Invoice Number) pair against
+/// every ACTIVE purchase already on file, not just other EXCEL_IMPORT rows.
+/// A row missing either field can't be deduped this way and is imported as
+/// a new row, same as a manual entry without those fields would be.
+export async function bulkImportGstPurchases(
+  req: Request,
+  registrationId: string,
+  fileName: string,
+  rows: GstPurchaseBulkRow[],
+  meta?: RequestMeta
+): Promise<GstBulkImportResult> {
+  const registration = await prisma.gstRegistration.findUnique({ where: { id: registrationId } });
+  if (!registration) throw ApiError.notFound('GST registration not found');
+
+  const existing = await prisma.gstPurchaseTransaction.findMany({
+    where: { registrationId, status: 'ACTIVE' },
+    select: { supplierGstin: true, supplierInvoiceNumber: true },
+  });
+  const existingKeys = new Set(existing.map((e) => invoiceKey(e.supplierGstin, e.supplierInvoiceNumber)).filter((k): k is string => Boolean(k)));
+  const seenInFile = new Set<string>();
+
+  const batch = await prisma.gstImportBatch.create({
+    data: { module: 'PURCHASE', fileName, registrationId, totalRows: rows.length, importedById: req.user!.sub },
+  });
+
+  let imported = 0;
+  let skipped = 0;
+  let failed = 0;
+  const failures: GstBulkImportFailure[] = [];
+
+  for (const row of rows) {
+    try {
+      assertProjectAccess(req, row.projectId);
+
+      const key = invoiceKey(row.supplierGstin, row.supplierInvoiceNumber);
+      if (key && (existingKeys.has(key) || seenInFile.has(key))) {
+        skipped += 1;
+        continue;
+      }
+      if (key) seenInFile.add(key);
+
+      const invoiceDate = row.supplierInvoiceDate ?? new Date();
+      const { gstMonth, gstYear } = monthYearFrom(invoiceDate);
+      const totals = computeTotals(row);
+
+      await prisma.gstPurchaseTransaction.create({
+        data: {
+          registrationId,
+          projectId: row.projectId,
+          costCodeId: row.costCodeId || null,
+          gstMonth,
+          gstYear,
+          sourceType: 'EXCEL_IMPORT',
+          status: 'ACTIVE',
+          purchaseCategory: row.purchaseCategory,
+          supplierName: row.supplierName,
+          supplierGstin: row.supplierGstin || null,
+          supplierInvoiceNumber: row.supplierInvoiceNumber || null,
+          supplierInvoiceDate: row.supplierInvoiceDate || null,
+          description: row.description || null,
+          taxableAmount: row.taxableAmount,
+          ...totals,
+          itcEligibility: row.itcEligibility ?? 'PENDING_VERIFICATION',
+          rcmApplicable: row.rcmApplicable ?? false,
+          gstDetailsStatus: gstDetailsStatusFor({ ...row, ...totals }),
+          remarks: row.remarks || null,
+          createdById: req.user!.sub,
+        },
+      });
+      imported += 1;
+    } catch (err) {
+      failed += 1;
+      failures.push({ rowNumber: row.rowNumber, reason: err instanceof ApiError ? err.message : 'You do not have access to this project, or the row is invalid' });
+    }
+  }
+
+  await prisma.gstImportBatch.update({ where: { id: batch.id }, data: { imported, skipped, failed } });
+
+  await recordAuditLog({
+    userId: req.user!.sub,
+    action: 'CREATE',
+    module: 'GST_PURCHASES',
+    status: 'SUCCESS',
+    meta,
+    details: { bulkImport: true, registrationId, batchId: batch.id, total: rows.length, imported, skipped, failed },
+  });
+
+  return { batchId: batch.id, total: rows.length, imported, skipped, failed, failures };
+}
+
+export async function listGstPurchaseImportHistory(registrationId?: string) {
+  return prisma.gstImportBatch.findMany({
+    where: { module: 'PURCHASE', ...(registrationId ? { registrationId } : {}) },
+    include: { importedBy: { select: { id: true, name: true } } },
+    orderBy: { importedAt: 'desc' },
+    take: 50,
+  });
+}
+
 /// Pulls every item of every APPROVED GRN into the Input GST register,
 /// keyed by sourceGrnItemId. The transaction month comes from the GRN's own
 /// supplierInvoiceDate when captured, else falls back to grnDate (req.

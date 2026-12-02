@@ -243,6 +243,137 @@ export async function deleteGstSalesTransaction(req: Request, id: string, meta?:
   });
 }
 
+function normalizeInvoiceNumber(v?: string | null): string {
+  return (v ?? '').trim().toUpperCase().replace(/\s+/g, '');
+}
+
+export interface GstSalesBulkRow {
+  rowNumber: number;
+  projectId: string;
+  costCodeId?: string;
+  invoiceNumber: string;
+  invoiceDate: Date;
+  customerName?: string;
+  customerGstin?: string;
+  placeOfSupply?: string;
+  description?: string;
+  taxableAmount: number;
+  gstRate?: number;
+  cgstAmount?: number;
+  sgstAmount?: number;
+  igstAmount?: number;
+  remarks?: string;
+}
+
+export interface GstBulkImportFailure {
+  rowNumber: number;
+  reason: string;
+}
+
+export interface GstBulkImportResult {
+  batchId: string;
+  total: number;
+  imported: number;
+  skipped: number;
+  failed: number;
+  failures: GstBulkImportFailure[];
+}
+
+/// Excel import never duplicates a record already in the register — whether
+/// it got there via Billing auto-sync, manual entry, or an earlier import —
+/// by checking the invoice number against every ACTIVE sales row already on
+/// file for this registration, not just other EXCEL_IMPORT rows.
+export async function bulkImportGstSales(
+  req: Request,
+  registrationId: string,
+  fileName: string,
+  rows: GstSalesBulkRow[],
+  meta?: RequestMeta
+): Promise<GstBulkImportResult> {
+  const registration = await prisma.gstRegistration.findUnique({ where: { id: registrationId } });
+  if (!registration) throw ApiError.notFound('GST registration not found');
+
+  const existing = await prisma.gstSalesTransaction.findMany({
+    where: { registrationId, status: 'ACTIVE' },
+    select: { invoiceNumber: true },
+  });
+  const existingKeys = new Set(existing.map((e) => normalizeInvoiceNumber(e.invoiceNumber)).filter(Boolean));
+  const seenInFile = new Set<string>();
+
+  const batch = await prisma.gstImportBatch.create({
+    data: { module: 'SALES', fileName, registrationId, totalRows: rows.length, importedById: req.user!.sub },
+  });
+
+  let imported = 0;
+  let skipped = 0;
+  let failed = 0;
+  const failures: GstBulkImportFailure[] = [];
+
+  for (const row of rows) {
+    try {
+      assertProjectAccess(req, row.projectId);
+
+      const key = normalizeInvoiceNumber(row.invoiceNumber);
+      if (key && (existingKeys.has(key) || seenInFile.has(key))) {
+        skipped += 1;
+        continue;
+      }
+      if (key) seenInFile.add(key);
+
+      const { gstMonth, gstYear } = monthYearFrom(row.invoiceDate);
+      const totals = computeTotals(row);
+
+      await prisma.gstSalesTransaction.create({
+        data: {
+          registrationId,
+          projectId: row.projectId,
+          costCodeId: row.costCodeId || null,
+          gstMonth,
+          gstYear,
+          sourceType: 'EXCEL_IMPORT',
+          status: 'ACTIVE',
+          invoiceNumber: row.invoiceNumber,
+          invoiceDate: row.invoiceDate,
+          customerName: row.customerName || null,
+          customerGstin: row.customerGstin || null,
+          placeOfSupply: row.placeOfSupply || null,
+          description: row.description || null,
+          taxableAmount: row.taxableAmount,
+          gstRate: row.gstRate ?? null,
+          ...totals,
+          createdById: req.user!.sub,
+        },
+      });
+      imported += 1;
+    } catch (err) {
+      failed += 1;
+      failures.push({ rowNumber: row.rowNumber, reason: err instanceof ApiError ? err.message : 'You do not have access to this project, or the row is invalid' });
+    }
+  }
+
+  await prisma.gstImportBatch.update({ where: { id: batch.id }, data: { imported, skipped, failed } });
+
+  await recordAuditLog({
+    userId: req.user!.sub,
+    action: 'CREATE',
+    module: 'GST_SALES',
+    status: 'SUCCESS',
+    meta,
+    details: { bulkImport: true, registrationId, batchId: batch.id, total: rows.length, imported, skipped, failed },
+  });
+
+  return { batchId: batch.id, total: rows.length, imported, skipped, failed, failures };
+}
+
+export async function listGstSalesImportHistory(registrationId?: string) {
+  return prisma.gstImportBatch.findMany({
+    where: { module: 'SALES', ...(registrationId ? { registrationId } : {}) },
+    include: { importedBy: { select: { id: true, name: true } } },
+    orderBy: { importedAt: 'desc' },
+    take: 50,
+  });
+}
+
 /// Pulls every BillingItem with an invoice date into the Output GST
 /// register, keyed by sourceBillingItemId so re-running this is always
 /// idempotent (update-in-place, never a duplicate row). Items without an

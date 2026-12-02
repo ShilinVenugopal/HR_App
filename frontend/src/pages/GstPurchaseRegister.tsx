@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Plus, Pencil, RefreshCw, Trash2, ShieldCheck } from 'lucide-react';
+import { Plus, Pencil, RefreshCw, Trash2, ShieldCheck, Upload, Download, History } from 'lucide-react';
 import { GstItcEligibility, GstPurchaseCategory, GstPurchaseInput, GstPurchaseTransaction, gstPurchasesApi } from '../api/modules';
 import { PageHeader } from '../components/common/PageHeader';
 import { DataTable, Column } from '../components/common/DataTable';
@@ -11,6 +11,9 @@ import { Badge } from '../components/common/Badge';
 import { useAuth } from '../context/AuthContext';
 import { useCostCodeOptions, useGstRegistrationOptions, useProjectOptions } from '../hooks/useLookups';
 import { apiErrorMessage } from '../api/client';
+import { downloadGstPurchaseTemplate, exportGstPurchaseRegister } from '../utils/gstPurchasesExcel';
+import { GstPurchaseImportModal } from '../components/gst/GstPurchaseImportModal';
+import { GstImportHistoryModal } from '../components/gst/GstImportHistoryModal';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const PURCHASE_CATEGORIES: GstPurchaseCategory[] = ['MATERIAL', 'SERVICE', 'SUBCONTRACTOR', 'OTHER'];
@@ -66,6 +69,9 @@ export default function GstPurchaseRegister() {
   const [reviewItc, setReviewItc] = useState<GstItcEligibility>('PENDING_VERIFICATION');
   const [reviewRcm, setReviewRcm] = useState(false);
   const [reviewRemarks, setReviewRemarks] = useState('');
+  const [importOpen, setImportOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const queryParams = {
     page,
@@ -205,6 +211,18 @@ export default function GstPurchaseRegister() {
 
   const canFullEdit = (row: GstPurchaseTransaction) => row.sourceType === 'MANUAL' || row.sourceType === 'EXCEL_IMPORT';
 
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const full = await gstPurchasesApi.list({ ...queryParams, page: 1, pageSize: 5000 });
+      await exportGstPurchaseRegister(full.data);
+    } catch (err) {
+      toast.error(apiErrorMessage(err, 'Export failed'));
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const columns: Column<GstPurchaseTransaction>[] = [
     { key: 'supplierName', header: 'Supplier/Subcontractor', render: (r) => r.supplierName ?? '—' },
     { key: 'supplierGstin', header: 'GSTIN', render: (r) => r.supplierGstin ?? '—' },
@@ -233,9 +251,23 @@ export default function GstPurchaseRegister() {
         description="Material purchase GST synced from GRN, subcontractor invoice GST synced from Subcontractor Bills, plus manually entered transactions"
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <button className="btn-secondary" onClick={() => downloadGstPurchaseTemplate()}>
+              <Download size={16} /> Template
+            </button>
+            <button className="btn-secondary" disabled={exporting} onClick={handleExport}>
+              <Download size={16} /> {exporting ? 'Exporting...' : 'Export'}
+            </button>
+            <button className="btn-secondary" onClick={() => setHistoryOpen(true)}>
+              <History size={16} /> Import History
+            </button>
             {can('GST_PURCHASES', 'edit') && (
               <button className="btn-secondary" disabled={syncMutation.isPending} onClick={() => syncMutation.mutate()}>
                 <RefreshCw size={16} className={syncMutation.isPending ? 'animate-spin' : ''} /> Sync from GRN/Subcontractor
+              </button>
+            )}
+            {can('GST_PURCHASES', 'add') && (
+              <button className="btn-secondary" disabled={!registrationId} onClick={() => setImportOpen(true)}>
+                <Upload size={16} /> Import from Excel
               </button>
             )}
             {can('GST_PURCHASES', 'add') && (
@@ -545,6 +577,24 @@ export default function GstPurchaseRegister() {
         confirmDisabled={deleteMutation.isPending}
         onCancel={() => setDeleteRow(null)}
         onConfirm={() => deleteRow && deleteMutation.mutate(deleteRow.id)}
+      />
+
+      {registrationId && (
+        <GstPurchaseImportModal
+          open={importOpen}
+          onClose={() => setImportOpen(false)}
+          registrationId={registrationId}
+          projectOptions={projectOptions}
+          costCodeOptions={costCodeOptions}
+          onImported={invalidate}
+        />
+      )}
+
+      <GstImportHistoryModal
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        registrationId={registrationId}
+        fetchHistory={gstPurchasesApi.importHistory}
       />
     </div>
   );

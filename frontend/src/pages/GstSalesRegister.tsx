@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Plus, Pencil, RefreshCw, Trash2 } from 'lucide-react';
+import { Plus, Pencil, RefreshCw, Trash2, Upload, Download, History } from 'lucide-react';
 import { GstSalesInput, GstSalesTransaction, gstSalesApi } from '../api/modules';
 import { PageHeader } from '../components/common/PageHeader';
 import { DataTable, Column } from '../components/common/DataTable';
@@ -11,6 +11,9 @@ import { Badge } from '../components/common/Badge';
 import { useAuth } from '../context/AuthContext';
 import { useCostCodeOptions, useGstRegistrationOptions, useProjectOptions } from '../hooks/useLookups';
 import { apiErrorMessage } from '../api/client';
+import { downloadGstSalesTemplate, exportGstSalesRegister } from '../utils/gstSalesExcel';
+import { GstSalesImportModal } from '../components/gst/GstSalesImportModal';
+import { GstImportHistoryModal } from '../components/gst/GstImportHistoryModal';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -56,6 +59,9 @@ export default function GstSalesRegister() {
   const [editing, setEditing] = useState<GstSalesTransaction | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [deleteRow, setDeleteRow] = useState<GstSalesTransaction | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const queryParams = {
     page,
@@ -166,6 +172,18 @@ export default function GstSalesRegister() {
 
   const canEdit = (row: GstSalesTransaction) => row.sourceType === 'MANUAL' || row.sourceType === 'EXCEL_IMPORT';
 
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const full = await gstSalesApi.list({ ...queryParams, page: 1, pageSize: 5000 });
+      await exportGstSalesRegister(full.data);
+    } catch (err) {
+      toast.error(apiErrorMessage(err, 'Export failed'));
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const columns: Column<GstSalesTransaction>[] = [
     { key: 'invoiceNumber', header: 'Invoice No.', render: (r) => r.invoiceNumber ?? '—' },
     { key: 'invoiceDate', header: 'Invoice Date', render: (r) => (r.invoiceDate ? new Date(r.invoiceDate).toLocaleDateString() : '—') },
@@ -191,9 +209,23 @@ export default function GstSalesRegister() {
         description="Sales invoice GST automatically retrieved from Billing, plus manually entered transactions"
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <button className="btn-secondary" onClick={() => downloadGstSalesTemplate()}>
+              <Download size={16} /> Template
+            </button>
+            <button className="btn-secondary" disabled={exporting} onClick={handleExport}>
+              <Download size={16} /> {exporting ? 'Exporting...' : 'Export'}
+            </button>
+            <button className="btn-secondary" onClick={() => setHistoryOpen(true)}>
+              <History size={16} /> Import History
+            </button>
             {can('GST_SALES', 'edit') && (
               <button className="btn-secondary" disabled={syncMutation.isPending} onClick={() => syncMutation.mutate()}>
                 <RefreshCw size={16} className={syncMutation.isPending ? 'animate-spin' : ''} /> Sync from Billing
+              </button>
+            )}
+            {can('GST_SALES', 'add') && (
+              <button className="btn-secondary" disabled={!registrationId} onClick={() => setImportOpen(true)}>
+                <Upload size={16} /> Import from Excel
               </button>
             )}
             {can('GST_SALES', 'add') && (
@@ -420,6 +452,24 @@ export default function GstSalesRegister() {
         confirmDisabled={deleteMutation.isPending}
         onCancel={() => setDeleteRow(null)}
         onConfirm={() => deleteRow && deleteMutation.mutate(deleteRow.id)}
+      />
+
+      {registrationId && (
+        <GstSalesImportModal
+          open={importOpen}
+          onClose={() => setImportOpen(false)}
+          registrationId={registrationId}
+          projectOptions={projectOptions}
+          costCodeOptions={costCodeOptions}
+          onImported={invalidate}
+        />
+      )}
+
+      <GstImportHistoryModal
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        registrationId={registrationId}
+        fetchHistory={gstSalesApi.importHistory}
       />
     </div>
   );

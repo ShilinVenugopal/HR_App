@@ -2379,7 +2379,76 @@ export const gstSalesApi = {
     apiClient.patch(`/gst/sales/${id}/review`, payload).then((r) => r.data.data as GstSalesTransaction),
   remove: (id: string) => apiClient.delete(`/gst/sales/${id}`),
   sync: (registrationId: string) => apiClient.post('/gst/sales/sync', { registrationId }).then((r) => r.data.data as GstSyncResult),
+  bulkImport: (payload: { registrationId: string; fileName: string; rows: GstBulkSalesRow[] }) =>
+    apiClient.post('/gst/sales/bulk-import', payload).then((r) => r.data.data as GstBulkImportResult),
+  importHistory: (registrationId?: string) =>
+    apiClient.get('/gst/sales/import-history', { params: { registrationId } }).then((r) => r.data.data as GstImportBatchRecord[]),
 };
+
+export interface GstBulkSalesRow {
+  rowNumber: number;
+  projectId: string;
+  costCodeId?: string;
+  invoiceNumber: string;
+  invoiceDate: string;
+  customerName?: string;
+  customerGstin?: string;
+  placeOfSupply?: string;
+  description?: string;
+  taxableAmount: number;
+  gstRate?: number;
+  cgstAmount?: number;
+  sgstAmount?: number;
+  igstAmount?: number;
+  remarks?: string;
+}
+
+export interface GstBulkPurchaseRow {
+  rowNumber: number;
+  projectId: string;
+  costCodeId?: string;
+  purchaseCategory: string;
+  supplierName: string;
+  supplierGstin?: string;
+  supplierInvoiceNumber?: string;
+  supplierInvoiceDate?: string;
+  description?: string;
+  taxableAmount: number;
+  cgstAmount?: number;
+  sgstAmount?: number;
+  igstAmount?: number;
+  itcEligibility?: string;
+  rcmApplicable?: boolean;
+  remarks?: string;
+}
+
+export interface GstBulkImportFailure {
+  rowNumber: number;
+  reason: string;
+}
+
+export interface GstBulkImportResult {
+  batchId: string;
+  total: number;
+  imported: number;
+  skipped: number;
+  failed: number;
+  failures: GstBulkImportFailure[];
+}
+
+export interface GstImportBatchRecord {
+  id: string;
+  module: 'SALES' | 'PURCHASE' | 'GSTR2B';
+  fileName: string;
+  registrationId?: string | null;
+  totalRows: number;
+  imported: number;
+  updated: number;
+  skipped: number;
+  failed: number;
+  importedBy?: { id: string; name: string };
+  importedAt: string;
+}
 
 // ─────────────────────────────────────────────────────────────────────────
 // GST MANAGEMENT — Input GST (Purchases) register
@@ -2475,6 +2544,10 @@ export const gstPurchasesApi = {
   remove: (id: string) => apiClient.delete(`/gst/purchases/${id}`),
   sync: (registrationId: string) =>
     apiClient.post('/gst/purchases/sync', { registrationId }).then((r) => r.data.data as { grn: GstSyncResult; subcontractor: GstSyncResult }),
+  bulkImport: (payload: { registrationId: string; fileName: string; rows: GstBulkPurchaseRow[] }) =>
+    apiClient.post('/gst/purchases/bulk-import', payload).then((r) => r.data.data as GstBulkImportResult),
+  importHistory: (registrationId?: string) =>
+    apiClient.get('/gst/purchases/import-history', { params: { registrationId } }).then((r) => r.data.data as GstImportBatchRecord[]),
 };
 
 // ─────────────────────────────────────────────────────────────────────────

@@ -51,3 +51,13 @@ export const syncGstPurchasesHandler = asyncHandler(async (req: Request, res: Re
   const result = await svc.syncGstPurchases(req, req.body.registrationId, req.meta);
   return sendSuccess(res, result, 'Input GST synced from GRN and Subcontractor Bills');
 });
+
+export const bulkImportGstPurchasesHandler = asyncHandler(async (req: Request, res: Response) => {
+  const result = await svc.bulkImportGstPurchases(req, req.body.registrationId, req.body.fileName, req.body.rows, req.meta);
+  return sendSuccess(res, result, 'Input GST bulk import completed', 201);
+});
+
+export const listGstPurchaseImportHistoryHandler = asyncHandler(async (req: Request, res: Response) => {
+  const history = await svc.listGstPurchaseImportHistory(req.query.registrationId as string | undefined);
+  return sendSuccess(res, history, 'Import history fetched');
+});
