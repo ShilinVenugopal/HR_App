@@ -2987,3 +2987,135 @@ export const tdsReceivableApi = {
     apiClient.post('/tds/receivable/bulk-import', payload).then((r) => r.data.data as TdsBulkImportResult),
   importHistory: () => apiClient.get('/tds/receivable/import-history').then((r) => r.data.data as TdsImportBatchRecord[]),
 };
+
+// ─────────────────────────────────────────────────────────────────────────
+// TDS MANAGEMENT — Vendor Bills & Payments (minimal invoice/payment tracker
+// feeding TDS Payable's automatic outstanding-balance adjustment, since no
+// Vendor Payment Entry feature existed before this module)
+// ─────────────────────────────────────────────────────────────────────────
+
+export type VendorPaymentStatusValue = 'PROCESSED' | 'PAID';
+export const VENDOR_TRANSACTION_STATUS_OPTIONS: { value: VendorPaymentStatusValue; label: string }[] = [
+  { value: 'PROCESSED', label: 'Processed' },
+  { value: 'PAID', label: 'Paid' },
+];
+
+export type VendorBillPaymentStatus = 'PENDING' | 'PARTIALLY_PAID' | 'PAID';
+export const VENDOR_BILL_STATUS_OPTIONS: { value: VendorBillPaymentStatus; label: string }[] = [
+  { value: 'PENDING', label: 'Pending' },
+  { value: 'PARTIALLY_PAID', label: 'Partially Paid' },
+  { value: 'PAID', label: 'Paid' },
+];
+
+export interface VendorPaymentTransaction {
+  id: string;
+  billId: string;
+  paymentDate: string;
+  amountProcessed: number;
+  tdsAmountDeducted: number;
+  paymentReference?: string | null;
+  remarks?: string | null;
+  status: VendorPaymentStatusValue;
+  bankAccountId?: string | null;
+  bankAccount?: { id: string; bankName: string; accountType: string; accountNumber: string } | null;
+  createdBy?: { id: string; name: string } | null;
+  updatedBy?: { id: string; name: string } | null;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface VendorBill {
+  id: string;
+  projectId: string;
+  vendorId: string;
+  project?: { id: string; projectName: string; projectNumber?: string | null };
+  vendor?: { id: string; name: string };
+  invoiceNumber: string;
+  invoiceDate: string;
+  invoiceAmount: number;
+  tdsSection?: string | null;
+  tdsPercentage?: number | null;
+  tdsAmount: number;
+  tdsCalculationMode: TdsCalculationMode;
+  netPayableAmount: number;
+  financialYear: number;
+  remarks?: string | null;
+  payments?: VendorPaymentTransaction[];
+  createdBy?: { id: string; name: string } | null;
+  updatedBy?: { id: string; name: string } | null;
+  createdAt: string;
+  updatedAt?: string;
+
+  // Server-computed, derived fresh on every read — never stored. This is
+  // what makes "TDS automatically reduces outstanding payable" hold by
+  // construction: outstandingAmount = netPayableAmount (invoiceAmount minus
+  // TDS already) - sum(PAID payments).
+  totalPaidAmount?: number;
+  totalProcessedAmount?: number;
+  totalPaidTdsAmount?: number;
+  outstandingAmount?: number;
+  paymentStatus?: VendorBillPaymentStatus;
+}
+
+export interface VendorBillInput {
+  projectId: string;
+  vendorId: string;
+  invoiceNumber: string;
+  invoiceDate: string;
+  invoiceAmount: number;
+  tdsSection?: string;
+  tdsPercentage?: number;
+  tdsAmount?: number;
+  tdsCalculationMode?: TdsCalculationMode;
+  remarks?: string;
+}
+
+export type VendorBillUpdateInput = Partial<VendorBillInput>;
+
+export interface VendorPaymentTransactionInput {
+  paymentDate: string;
+  amountProcessed?: number;
+  tdsAmountDeducted?: number;
+  paymentReference?: string;
+  remarks?: string;
+  status?: VendorPaymentStatusValue;
+  bankAccountId?: string;
+}
+
+export interface VendorBillFilters {
+  projectId?: string;
+  vendorId?: string;
+  financialYear?: number;
+  invoiceNumber?: string;
+  paymentStatus?: VendorBillPaymentStatus;
+  page?: number;
+  pageSize?: number;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+}
+
+export interface VendorBillTotals {
+  totalBills: number;
+  totalInvoiceAmount: number;
+  totalTdsAmount: number;
+  totalNetPayableAmount: number;
+  totalAmountPaid: number;
+  totalOutstandingAmount: number;
+}
+
+export const vendorPaymentsApi = {
+  list: (params?: VendorBillFilters) =>
+    apiClient
+      .get('/tds/vendor-bills', { params })
+      .then((r) => r.data as { data: VendorBill[]; meta: { total: number; page: number; pageSize: number; totalPages: number } }),
+  totals: (params?: VendorBillFilters) => apiClient.get('/tds/vendor-bills/totals', { params }).then((r) => r.data.data as VendorBillTotals),
+  get: (id: string) => apiClient.get(`/tds/vendor-bills/${id}`).then((r) => r.data.data as VendorBill),
+  create: (payload: VendorBillInput) => apiClient.post('/tds/vendor-bills', payload).then((r) => r.data.data as VendorBill),
+  update: (id: string, payload: VendorBillUpdateInput) => apiClient.put(`/tds/vendor-bills/${id}`, payload).then((r) => r.data.data as VendorBill),
+  remove: (id: string) => apiClient.delete(`/tds/vendor-bills/${id}`).then(() => undefined),
+  addPayment: (billId: string, payload: VendorPaymentTransactionInput) =>
+    apiClient.post(`/tds/vendor-bills/${billId}/payments`, payload).then((r) => r.data.data as VendorBill),
+  updatePayment: (paymentId: string, payload: Partial<VendorPaymentTransactionInput>) =>
+    apiClient.patch(`/tds/vendor-bills/payments/${paymentId}`, payload).then((r) => r.data.data as VendorBill),
+  removePayment: (paymentId: string) => apiClient.delete(`/tds/vendor-bills/payments/${paymentId}`).then((r) => r.data.data as VendorBill),
+};

@@ -158,7 +158,10 @@ export const NAV_ITEMS: NavEntry[] = [
   {
     label: 'TDS Management',
     icon: HandCoins,
-    children: [{ module: 'TDS_RECEIVABLE', label: 'TDS on Sales (Receivable)', path: '/tds/receivable', icon: Receipt }],
+    children: [
+      { module: 'TDS_RECEIVABLE', label: 'TDS on Sales (Receivable)', path: '/tds/receivable', icon: Receipt },
+      { module: 'TDS_PAYABLE', label: 'Vendor Bills & Payments', path: '/tds/vendor-bills', icon: Store },
+    ],
   },
   { label: 'Cost Code Master', path: '/cost-code-master', icon: Tags, alwaysVisible: true },
   {

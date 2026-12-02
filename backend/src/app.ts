@@ -55,6 +55,7 @@ import gstPaymentsRoutes from './modules/gstPayments/gstPayments.routes';
 import gstReconciliationRoutes from './modules/gstReconciliation/gstReconciliation.routes';
 import gstReportsRoutes from './modules/gstReports/gstReports.routes';
 import tdsReceivableRoutes from './modules/tdsManagement/tdsReceivable.routes';
+import vendorPaymentsRoutes from './modules/vendorPayments/vendorPayments.routes';
 import bankTransactionsRoutes from './modules/bankTransactions/bankTransactions.routes';
 import bankReconciliationRoutes from './modules/bankReconciliation/bankReconciliation.routes';
 
@@ -131,6 +132,7 @@ api.use('/gst/payments', gstPaymentsRoutes);
 api.use('/gst/reconciliation', gstReconciliationRoutes);
 api.use('/gst/reports', gstReportsRoutes);
 api.use('/tds/receivable', tdsReceivableRoutes);
+api.use('/tds/vendor-bills', vendorPaymentsRoutes);
 
 app.use(env.apiPrefix, api);
 
