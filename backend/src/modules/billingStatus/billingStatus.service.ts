@@ -486,6 +486,11 @@ export interface BillingPaymentInput {
   amountReceived: number;
   gstAmountReceived?: number;
   tdsAmountDeducted?: number;
+  /// Section/rate cited for the TDS deduction above — informational, feeds
+  /// the TDS Management module's auto-sync, never used in any settlement
+  /// math here.
+  tdsSection?: string;
+  tdsPercentage?: number;
   paymentDate: Date;
   remarks?: string;
   /// Which registered company bank account this was received into —
@@ -564,6 +569,8 @@ export async function addBillingPayment(req: Request, itemId: string, input: Bil
       amountReceived: input.amountReceived,
       gstAmountReceived,
       tdsAmountDeducted,
+      tdsSection: input.tdsSection || null,
+      tdsPercentage: input.tdsPercentage ?? null,
       paymentDate: input.paymentDate,
       remarks: input.remarks || null,
       bankAccountId: input.bankAccountId || null,
@@ -623,6 +630,8 @@ export async function updateBillingPayment(req: Request, paymentId: string, inpu
       amountReceived: input.amountReceived ?? undefined,
       gstAmountReceived: input.gstAmountReceived ?? undefined,
       tdsAmountDeducted: input.tdsAmountDeducted ?? undefined,
+      tdsSection: input.tdsSection !== undefined ? input.tdsSection || null : undefined,
+      tdsPercentage: input.tdsPercentage !== undefined ? input.tdsPercentage ?? null : undefined,
       paymentDate: input.paymentDate ?? undefined,
       remarks: input.remarks !== undefined ? input.remarks || null : undefined,
       bankAccountId: input.bankAccountId !== undefined ? input.bankAccountId || null : undefined,

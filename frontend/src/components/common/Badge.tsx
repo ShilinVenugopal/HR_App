@@ -74,6 +74,13 @@ const COLOR_MAP: Record<string, string> = {
   AMOUNT_MISMATCH: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
   INVOICE_NUMBER_MISMATCH: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
   DUPLICATE_INVOICE: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
+  // TDS Management: source/reconciliation-status badges.
+  AUTO_BILLING_PAYMENT: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+  AUTO_VENDOR_PAYMENT: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+  AUTO_SUBCONTRACTOR_PAYMENT: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+  NOT_RECONCILED: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
+  PARTIALLY_RECONCILED: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+  RECONCILED: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
 };
 
 const BADGE_LABEL_OVERRIDES: Record<string, string> = {
@@ -88,6 +95,11 @@ const BADGE_LABEL_OVERRIDES: Record<string, string> = {
   AMOUNT_MISMATCH: 'GST Amount Mismatch',
   INVOICE_NUMBER_MISMATCH: 'Invoice Number Mismatch',
   DUPLICATE_INVOICE: 'Duplicate Invoice',
+  AUTO_BILLING_PAYMENT: 'Synced',
+  AUTO_VENDOR_PAYMENT: 'Synced',
+  AUTO_SUBCONTRACTOR_PAYMENT: 'Synced',
+  NOT_RECONCILED: 'Not Reconciled',
+  PARTIALLY_RECONCILED: 'Partially Reconciled',
 };
 
 export function Badge({ value, label }: { value: string; label?: string }) {

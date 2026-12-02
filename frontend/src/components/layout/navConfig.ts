@@ -152,6 +152,14 @@ export const NAV_ITEMS: NavEntry[] = [
       { module: 'GST_SETTINGS', label: 'GST Settings', path: '/gst/settings', icon: SlidersHorizontal },
     ],
   },
+  // TDS Management is being delivered phase by phase, same discipline as
+  // GST Management above — each nav child is added here only once its page
+  // actually exists.
+  {
+    label: 'TDS Management',
+    icon: HandCoins,
+    children: [{ module: 'TDS_RECEIVABLE', label: 'TDS on Sales (Receivable)', path: '/tds/receivable', icon: Receipt }],
+  },
   { label: 'Cost Code Master', path: '/cost-code-master', icon: Tags, alwaysVisible: true },
   {
     label: 'Tickets',

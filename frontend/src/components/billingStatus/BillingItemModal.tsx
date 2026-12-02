@@ -68,6 +68,9 @@ export function BillingItemModal({ item, onClose, readOnly }: { item: BillingIte
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentGstAmount, setPaymentGstAmount] = useState('');
   const [paymentTdsAmount, setPaymentTdsAmount] = useState('');
+  // TDS Management module fields — optional, additive.
+  const [paymentTdsSection, setPaymentTdsSection] = useState('');
+  const [paymentTdsPercentage, setPaymentTdsPercentage] = useState('');
   const [paymentDate, setPaymentDate] = useState('');
   const [paymentRemarks, setPaymentRemarks] = useState('');
   const [paymentBankAccountId, setPaymentBankAccountId] = useState('');
@@ -145,6 +148,8 @@ export function BillingItemModal({ item, onClose, readOnly }: { item: BillingIte
         amountReceived: amount,
         gstAmountReceived: gstAmount,
         tdsAmountDeducted: tdsAmount,
+        tdsSection: paymentTdsSection.trim() || undefined,
+        tdsPercentage: paymentTdsPercentage ? Number(paymentTdsPercentage) : undefined,
         paymentDate,
         remarks: paymentRemarks.trim() || undefined,
         bankAccountId: paymentBankAccountId || undefined,
@@ -157,6 +162,8 @@ export function BillingItemModal({ item, onClose, readOnly }: { item: BillingIte
       setPaymentAmount('');
       setPaymentGstAmount('');
       setPaymentTdsAmount('');
+      setPaymentTdsSection('');
+      setPaymentTdsPercentage('');
       setPaymentDate('');
       setPaymentRemarks('');
       queryClient.invalidateQueries({ queryKey: ['billing-status'] });
@@ -180,6 +187,8 @@ export function BillingItemModal({ item, onClose, readOnly }: { item: BillingIte
         amountReceived: amount,
         gstAmountReceived: gstAmount,
         tdsAmountDeducted: tdsAmount,
+        tdsSection: paymentTdsSection.trim() || undefined,
+        tdsPercentage: paymentTdsPercentage ? Number(paymentTdsPercentage) : undefined,
         paymentDate,
         remarks: paymentRemarks.trim() || undefined,
         bankAccountId: paymentBankAccountId || undefined,
@@ -192,6 +201,8 @@ export function BillingItemModal({ item, onClose, readOnly }: { item: BillingIte
       setPaymentAmount('');
       setPaymentGstAmount('');
       setPaymentTdsAmount('');
+      setPaymentTdsSection('');
+      setPaymentTdsPercentage('');
       setPaymentDate('');
       setPaymentRemarks('');
       setPaymentBankAccountId('');
@@ -226,6 +237,8 @@ export function BillingItemModal({ item, onClose, readOnly }: { item: BillingIte
     // partially across multiple payments.
     setPaymentGstAmount(String(item.taxAmount ?? 0));
     setPaymentTdsAmount('');
+    setPaymentTdsSection('');
+    setPaymentTdsPercentage('');
     setPaymentDate(new Date().toISOString().slice(0, 10));
     setPaymentRemarks('');
     setPaymentBankAccountId('');
@@ -237,6 +250,8 @@ export function BillingItemModal({ item, onClose, readOnly }: { item: BillingIte
     setPaymentAmount(String(p.amountReceived));
     setPaymentGstAmount(String(p.gstAmountReceived ?? 0));
     setPaymentTdsAmount(String(p.tdsAmountDeducted ?? 0));
+    setPaymentTdsSection(p.tdsSection ?? '');
+    setPaymentTdsPercentage(p.tdsPercentage !== null && p.tdsPercentage !== undefined ? String(p.tdsPercentage) : '');
     setPaymentDate(p.paymentDate.slice(0, 10));
     setPaymentRemarks(p.remarks ?? '');
     setPaymentBankAccountId(p.bankAccountId ?? '');
@@ -444,6 +459,8 @@ export function BillingItemModal({ item, onClose, readOnly }: { item: BillingIte
                   <th className="px-2 py-1.5">Abstract Amount Received</th>
                   <th className="px-2 py-1.5">GST Amount Received</th>
                   <th className="px-2 py-1.5">TDS Amount Deducted</th>
+                  <th className="px-2 py-1.5">TDS Section</th>
+                  <th className="px-2 py-1.5">TDS %</th>
                   <th className="px-2 py-1.5">Remarks</th>
                   <th className="px-2 py-1.5">Bank Account</th>
                   <th className="px-2 py-1.5">Entered By</th>
@@ -488,6 +505,24 @@ export function BillingItemModal({ item, onClose, readOnly }: { item: BillingIte
                         />
                       </td>
                       <td className="px-1 py-1">
+                        <input
+                          className="input py-1 text-xs"
+                          placeholder="e.g. 194C"
+                          value={paymentTdsSection}
+                          onChange={(e) => setPaymentTdsSection(e.target.value)}
+                        />
+                      </td>
+                      <td className="px-1 py-1">
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          className="input py-1 text-xs"
+                          value={paymentTdsPercentage}
+                          onChange={(e) => setPaymentTdsPercentage(e.target.value)}
+                        />
+                      </td>
+                      <td className="px-1 py-1">
                         <input className="input py-1 text-xs" value={paymentRemarks} onChange={(e) => setPaymentRemarks(e.target.value)} />
                       </td>
                       <td className="px-1 py-1">
@@ -522,6 +557,8 @@ export function BillingItemModal({ item, onClose, readOnly }: { item: BillingIte
                       <td className="px-2 py-1.5 font-medium">{fmtMoney(Number(p.amountReceived))}</td>
                       <td className="px-2 py-1.5">{fmtMoney(Number(p.gstAmountReceived ?? 0))}</td>
                       <td className="px-2 py-1.5">{fmtMoney(Number(p.tdsAmountDeducted ?? 0))}</td>
+                      <td className="px-2 py-1.5">{p.tdsSection || '—'}</td>
+                      <td className="px-2 py-1.5">{p.tdsPercentage !== null && p.tdsPercentage !== undefined ? `${p.tdsPercentage}%` : '—'}</td>
                       <td className="px-2 py-1.5">{p.remarks || '—'}</td>
                       <td className="px-2 py-1.5">{p.bankAccount ? `${p.bankAccount.bankName} – ${p.bankAccount.accountType}` : '—'}</td>
                       <td className="px-2 py-1.5 text-slate-400">{p.createdBy?.name ?? '—'}</td>
@@ -581,6 +618,25 @@ export function BillingItemModal({ item, onClose, readOnly }: { item: BillingIte
                     <td className="px-1 py-1">
                       <input
                         className="input py-1 text-xs"
+                        placeholder="e.g. 194C"
+                        value={paymentTdsSection}
+                        onChange={(e) => setPaymentTdsSection(e.target.value)}
+                      />
+                    </td>
+                    <td className="px-1 py-1">
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        className="input py-1 text-xs"
+                        placeholder="%"
+                        value={paymentTdsPercentage}
+                        onChange={(e) => setPaymentTdsPercentage(e.target.value)}
+                      />
+                    </td>
+                    <td className="px-1 py-1">
+                      <input
+                        className="input py-1 text-xs"
                         placeholder="Optional"
                         value={paymentRemarks}
                         onChange={(e) => setPaymentRemarks(e.target.value)}
@@ -611,7 +667,7 @@ export function BillingItemModal({ item, onClose, readOnly }: { item: BillingIte
                 )}
                 {payments.length === 0 && !addingPayment && (
                   <tr>
-                    <td colSpan={canManagePayments ? 8 : 7} className="px-2 py-3 text-center text-slate-400">
+                    <td colSpan={canManagePayments ? 10 : 9} className="px-2 py-3 text-center text-slate-400">
                       No payments recorded yet.
                     </td>
                   </tr>

@@ -1306,6 +1306,8 @@ export interface BillingPayment {
   amountReceived: string | number;
   gstAmountReceived: string | number;
   tdsAmountDeducted: string | number;
+  tdsSection?: string | null;
+  tdsPercentage?: string | number | null;
   paymentDate: string;
   remarks?: string | null;
   bankAccountId?: string | null;
@@ -1398,6 +1400,8 @@ export interface BillingPaymentInput {
   amountReceived: number;
   gstAmountReceived?: number;
   tdsAmountDeducted?: number;
+  tdsSection?: string;
+  tdsPercentage?: number;
   paymentDate: string;
   remarks?: string;
   bankAccountId?: string;
@@ -2855,4 +2859,131 @@ export const gstReconciliationApi = {
     apiClient.post('/gst/reconciliation/import', payload).then((r) => r.data.data as GstReconciliationImportResult),
   verify: (id: string, payload: { matchStatus?: GstMatchStatusType; itcEligibility?: string; remarks?: string }) =>
     apiClient.patch(`/gst/reconciliation/${id}/verify`, payload).then((r) => r.data.data as GstReconciliationRecord),
+};
+
+// ─────────────────────────────────────────────────────────────────────────
+// TDS MANAGEMENT — TDS Receivable (TDS on Sales)
+// ─────────────────────────────────────────────────────────────────────────
+
+export type TdsSourceTypeValue = 'AUTO_BILLING_PAYMENT' | 'AUTO_VENDOR_PAYMENT' | 'AUTO_SUBCONTRACTOR_PAYMENT' | 'MANUAL' | 'EXCEL_IMPORT';
+export type TdsTransactionStatusValue = 'ACTIVE' | 'CANCELLED_AT_SOURCE';
+export type TdsReconciliationStatusValue = 'NOT_RECONCILED' | 'PARTIALLY_RECONCILED' | 'RECONCILED';
+
+export interface TdsReceivable {
+  id: string;
+  projectId: string;
+  project?: { id: string; projectName: string; projectNumber?: string | null };
+  sourceType: TdsSourceTypeValue;
+  sourceBillingPaymentId?: string | null;
+  status: TdsTransactionStatusValue;
+  customerName: string;
+  invoiceNumber?: string | null;
+  invoiceDate?: string | null;
+  invoiceAmount: string | number;
+  paymentReceived: string | number;
+  tdsSection?: string | null;
+  tdsPercentage?: string | number | null;
+  tdsDeductedAmount: string | number;
+  paymentDate?: string | null;
+  financialYear: number;
+  reconciliationStatus: TdsReconciliationStatusValue;
+  remarks?: string | null;
+  createdAt: string;
+}
+
+export interface TdsReceivableInput {
+  projectId: string;
+  customerName: string;
+  invoiceNumber?: string;
+  invoiceDate?: string;
+  invoiceAmount?: number;
+  paymentReceived?: number;
+  tdsSection?: string;
+  tdsPercentage?: number;
+  tdsDeductedAmount?: number;
+  paymentDate?: string;
+  remarks?: string;
+}
+
+export interface TdsReceivableFilters {
+  projectId?: string;
+  financialYear?: number;
+  reconciliationStatus?: TdsReconciliationStatusValue;
+  sourceType?: TdsSourceTypeValue;
+  status?: TdsTransactionStatusValue;
+  page?: number;
+  pageSize?: number;
+  search?: string;
+}
+
+export interface TdsSyncResult {
+  batchId: string;
+  total: number;
+  imported: number;
+  updated: number;
+  skipped: number;
+  failed: number;
+  cancelledAtSource: number;
+}
+
+export interface TdsBulkImportRow {
+  rowNumber: number;
+  projectId: string;
+  customerName: string;
+  invoiceNumber?: string;
+  invoiceDate?: string;
+  invoiceAmount?: number;
+  paymentReceived?: number;
+  tdsSection?: string;
+  tdsPercentage?: number;
+  tdsDeductedAmount?: number;
+  paymentDate?: string;
+  remarks?: string;
+}
+
+export interface TdsBulkImportFailure {
+  rowNumber: number;
+  reason: string;
+}
+
+export interface TdsBulkImportResult {
+  batchId: string;
+  total: number;
+  imported: number;
+  skipped: number;
+  failed: number;
+  failures: TdsBulkImportFailure[];
+}
+
+export interface TdsImportBatchRecord {
+  id: string;
+  module: 'RECEIVABLE' | 'PAYABLE' | 'FORM_26AS';
+  fileName: string;
+  financialYear?: number | null;
+  totalRows: number;
+  imported: number;
+  updated: number;
+  skipped: number;
+  failed: number;
+  importedBy?: { id: string; name: string };
+  importedAt: string;
+}
+
+export const tdsReceivableApi = {
+  list: (filters?: TdsReceivableFilters) =>
+    apiClient
+      .get('/tds/receivable', { params: filters })
+      .then((r) => r.data as { data: TdsReceivable[]; meta: { total: number; page: number; pageSize: number; totalPages: number } }),
+  get: (id: string) => apiClient.get(`/tds/receivable/${id}`).then((r) => r.data.data as TdsReceivable),
+  create: (payload: TdsReceivableInput) => apiClient.post('/tds/receivable', payload).then((r) => r.data.data as TdsReceivable),
+  update: (id: string, payload: Partial<TdsReceivableInput>) => apiClient.put(`/tds/receivable/${id}`, payload).then((r) => r.data.data as TdsReceivable),
+  updateReview: (id: string, payload: { tdsSection?: string; tdsPercentage?: number; remarks?: string }) =>
+    apiClient.patch(`/tds/receivable/${id}/review`, payload).then((r) => r.data.data as TdsReceivable),
+  updateReconciliationStatus: (id: string, payload: { reconciliationStatus: TdsReconciliationStatusValue; remarks?: string }) =>
+    apiClient.patch(`/tds/receivable/${id}/reconciliation-status`, payload).then((r) => r.data.data as TdsReceivable),
+  remove: (id: string) => apiClient.delete(`/tds/receivable/${id}`),
+  sync: () => apiClient.post('/tds/receivable/sync').then((r) => r.data.data as TdsSyncResult),
+  bulkImport: (payload: { fileName: string; rows: TdsBulkImportRow[] }) =>
+    apiClient.post('/tds/receivable/bulk-import', payload).then((r) => r.data.data as TdsBulkImportResult),
+  importHistory: () => apiClient.get('/tds/receivable/import-history').then((r) => r.data.data as TdsImportBatchRecord[]),
 };
