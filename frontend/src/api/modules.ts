@@ -3255,3 +3255,66 @@ export interface TdsDashboardSummary {
 export const tdsDashboardApi = {
   get: (filters?: TdsDashboardFilters) => apiClient.get('/tds/dashboard', { params: filters }).then((r) => r.data.data as TdsDashboardSummary),
 };
+
+// ─────────────────────────────────────────────────────────────────────────
+// TDS MANAGEMENT — TDS Deposit Register (challan-based quarterly deposits)
+// ─────────────────────────────────────────────────────────────────────────
+
+export interface TdsDepositRecord {
+  id: string;
+  financialYear: number;
+  quarter: number;
+  paymentDate: string;
+  challanNumber?: string | null;
+  bsrCode?: string | null;
+  amountDeposited: string | number;
+  interest: string | number;
+  lateFees: string | number;
+  proofUrl?: string | null;
+  remarks?: string | null;
+  createdBy?: { id: string; name: string } | null;
+  createdAt: string;
+}
+
+export interface TdsDepositInput {
+  financialYear: number;
+  quarter: number;
+  paymentDate: string;
+  challanNumber?: string;
+  bsrCode?: string;
+  amountDeposited?: number;
+  interest?: number;
+  lateFees?: number;
+  proofUrl?: string;
+  remarks?: string;
+}
+
+export interface TdsDepositFilters {
+  financialYear?: number;
+  quarter?: number;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface TdsDepositSummary {
+  financialYear: number;
+  quarter: number;
+  liability: number;
+  deposited: number;
+  interest: number;
+  lateFees: number;
+  outstanding: number;
+}
+
+export const tdsDepositsApi = {
+  list: (params?: TdsDepositFilters) =>
+    apiClient
+      .get('/tds/deposits', { params })
+      .then((r) => r.data as { data: TdsDepositRecord[]; meta: { total: number; page: number; pageSize: number; totalPages: number } }),
+  get: (id: string) => apiClient.get(`/tds/deposits/${id}`).then((r) => r.data.data as TdsDepositRecord),
+  create: (payload: TdsDepositInput) => apiClient.post('/tds/deposits', payload).then((r) => r.data.data as TdsDepositRecord),
+  update: (id: string, payload: Partial<TdsDepositInput>) => apiClient.put(`/tds/deposits/${id}`, payload).then((r) => r.data.data as TdsDepositRecord),
+  remove: (id: string) => apiClient.delete(`/tds/deposits/${id}`),
+  summary: (financialYear: number, quarter: number) =>
+    apiClient.get('/tds/deposits/summary', { params: { financialYear, quarter } }).then((r) => r.data.data as TdsDepositSummary),
+};
