@@ -31,6 +31,7 @@ const emptyForm = {
   additionalAmountType: '' as AdditionalAmountType | '',
   gstAmount: '',
   tdsPercentage: '',
+  tdsSection: '',
   tdsAmount: '0',
   tollAmount: '',
   remarks: '',
@@ -103,6 +104,7 @@ export function AddBillModal({ open, onClose }: { open: boolean; onClose: () => 
         additionalAmountType: form.additionalAmountType || undefined,
         gstAmount,
         tdsPercentage: form.tdsPercentage ? Number(form.tdsPercentage) : undefined,
+        tdsSection: form.tdsSection.trim() || undefined,
         tdsAmount,
         tdsCalculationMode: tdsMode,
         tollAmount,
@@ -250,7 +252,11 @@ export function AddBillModal({ open, onClose }: { open: boolean; onClose: () => 
         </div>
 
         <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <label className="label">TDS Section</label>
+              <input className="input" placeholder="e.g. 194C" value={form.tdsSection} onChange={(e) => setForm((f) => ({ ...f, tdsSection: e.target.value }))} />
+            </div>
             <div>
               <label className="label">TDS Percentage</label>
               <select className="input" value={form.tdsPercentage} onChange={(e) => handlePercentageChange(e.target.value)}>

@@ -1894,6 +1894,7 @@ export interface SubcontractorBill {
   additionalAmountType?: AdditionalAmountType | null;
   gstAmount: number;
   tdsPercentage?: number | null;
+  tdsSection?: string | null;
   tdsAmount: number;
   tdsCalculationMode: TdsCalculationMode;
   tollAmount: number;
@@ -1934,6 +1935,7 @@ export interface SubcontractorBillInput {
   additionalAmountType?: AdditionalAmountType;
   gstAmount?: number;
   tdsPercentage?: number;
+  tdsSection?: string;
   tdsAmount?: number;
   tdsCalculationMode?: TdsCalculationMode;
   tollAmount?: number;
@@ -3118,4 +3120,100 @@ export const vendorPaymentsApi = {
   updatePayment: (paymentId: string, payload: Partial<VendorPaymentTransactionInput>) =>
     apiClient.patch(`/tds/vendor-bills/payments/${paymentId}`, payload).then((r) => r.data.data as VendorBill),
   removePayment: (paymentId: string) => apiClient.delete(`/tds/vendor-bills/payments/${paymentId}`).then((r) => r.data.data as VendorBill),
+};
+
+// ─────────────────────────────────────────────────────────────────────────
+// TDS MANAGEMENT — TDS Payable (TDS deducted from Vendors & Subcontractors)
+// ─────────────────────────────────────────────────────────────────────────
+
+export type TdsPartyTypeValue = 'CUSTOMER' | 'VENDOR' | 'SUBCONTRACTOR';
+export const TDS_PAYABLE_PARTY_TYPE_OPTIONS: { value: 'VENDOR' | 'SUBCONTRACTOR'; label: string }[] = [
+  { value: 'VENDOR', label: 'Vendor' },
+  { value: 'SUBCONTRACTOR', label: 'Subcontractor' },
+];
+
+export interface TdsPayable {
+  id: string;
+  projectId: string;
+  project?: { id: string; projectName: string; projectNumber?: string | null };
+  partyType: TdsPartyTypeValue;
+  partyName: string;
+  sourceType: TdsSourceTypeValue;
+  sourceVendorBillId?: string | null;
+  sourceSubcontractorBillId?: string | null;
+  status: TdsTransactionStatusValue;
+  invoiceNumber?: string | null;
+  invoiceDate?: string | null;
+  invoiceAmount: string | number;
+  tdsSection?: string | null;
+  tdsPercentage?: string | number | null;
+  tdsDeductedAmount: string | number;
+  actualNetPaymentAmount: string | number;
+  paymentDate?: string | null;
+  financialYear: number;
+  reconciliationStatus: TdsReconciliationStatusValue;
+  remarks?: string | null;
+  createdAt: string;
+}
+
+export interface TdsPayableInput {
+  projectId: string;
+  partyType: 'VENDOR' | 'SUBCONTRACTOR';
+  partyName: string;
+  invoiceNumber?: string;
+  invoiceDate?: string;
+  invoiceAmount?: number;
+  tdsSection?: string;
+  tdsPercentage?: number;
+  tdsDeductedAmount?: number;
+  actualNetPaymentAmount?: number;
+  paymentDate?: string;
+  remarks?: string;
+}
+
+export interface TdsPayableFilters {
+  projectId?: string;
+  partyType?: TdsPartyTypeValue;
+  financialYear?: number;
+  reconciliationStatus?: TdsReconciliationStatusValue;
+  sourceType?: TdsSourceTypeValue;
+  status?: TdsTransactionStatusValue;
+  page?: number;
+  pageSize?: number;
+  search?: string;
+}
+
+export interface TdsPayableBulkRow {
+  rowNumber: number;
+  projectId: string;
+  partyType: 'VENDOR' | 'SUBCONTRACTOR';
+  partyName: string;
+  invoiceNumber?: string;
+  invoiceDate?: string;
+  invoiceAmount?: number;
+  tdsSection?: string;
+  tdsPercentage?: number;
+  tdsDeductedAmount?: number;
+  actualNetPaymentAmount?: number;
+  paymentDate?: string;
+  remarks?: string;
+}
+
+export const tdsPayableApi = {
+  list: (filters?: TdsPayableFilters) =>
+    apiClient
+      .get('/tds/payable', { params: filters })
+      .then((r) => r.data as { data: TdsPayable[]; meta: { total: number; page: number; pageSize: number; totalPages: number } }),
+  get: (id: string) => apiClient.get(`/tds/payable/${id}`).then((r) => r.data.data as TdsPayable),
+  create: (payload: TdsPayableInput) => apiClient.post('/tds/payable', payload).then((r) => r.data.data as TdsPayable),
+  update: (id: string, payload: Partial<TdsPayableInput>) => apiClient.put(`/tds/payable/${id}`, payload).then((r) => r.data.data as TdsPayable),
+  updateReview: (id: string, payload: { tdsSection?: string; tdsPercentage?: number; remarks?: string }) =>
+    apiClient.patch(`/tds/payable/${id}/review`, payload).then((r) => r.data.data as TdsPayable),
+  updateReconciliationStatus: (id: string, payload: { reconciliationStatus: TdsReconciliationStatusValue; remarks?: string }) =>
+    apiClient.patch(`/tds/payable/${id}/reconciliation-status`, payload).then((r) => r.data.data as TdsPayable),
+  remove: (id: string) => apiClient.delete(`/tds/payable/${id}`),
+  sync: () => apiClient.post('/tds/payable/sync').then((r) => r.data.data as TdsSyncResult),
+  bulkImport: (payload: { fileName: string; rows: TdsPayableBulkRow[] }) =>
+    apiClient.post('/tds/payable/bulk-import', payload).then((r) => r.data.data as TdsBulkImportResult),
+  importHistory: () => apiClient.get('/tds/payable/import-history').then((r) => r.data.data as TdsImportBatchRecord[]),
 };

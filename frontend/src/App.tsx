@@ -37,6 +37,7 @@ import GstPaymentRegister from './pages/GstPaymentRegister';
 import GstReconciliation from './pages/GstReconciliation';
 import GstMonthlySummaryReport from './pages/GstMonthlySummaryReport';
 import TdsReceivable from './pages/TdsReceivable';
+import TdsPayable from './pages/TdsPayable';
 import VendorBills from './pages/VendorBills';
 import BankTransactions from './pages/BankTransactions';
 import BankReconciliation from './pages/BankReconciliation';
@@ -100,6 +101,7 @@ export default function App() {
           <Route path="/gst/reconciliation" element={<GstReconciliation />} />
           <Route path="/gst/reports/monthly-summary" element={<GstMonthlySummaryReport />} />
           <Route path="/tds/receivable" element={<TdsReceivable />} />
+          <Route path="/tds/payable" element={<TdsPayable />} />
           <Route path="/tds/vendor-bills" element={<VendorBills />} />
           <Route path="/site-accounts" element={<SiteAccounts />} />
           <Route path="/site-accounts/:id" element={<SiteAccountDetail />} />

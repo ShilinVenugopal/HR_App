@@ -133,6 +133,10 @@ export interface SubcontractorBillInput {
   additionalAmountType?: string;
   gstAmount?: number;
   tdsPercentage?: number;
+  /// Informational — feeds the TDS Management module's auto-sync, never
+  /// used in any settlement math here (same convention as
+  /// BillingPayment.tdsSection in billingStatus.service.ts).
+  tdsSection?: string;
   tdsAmount?: number;
   tdsCalculationMode?: 'AUTO' | 'MANUAL';
   tollAmount?: number;
@@ -195,6 +199,7 @@ export async function createSubcontractorBill(req: Request, input: Subcontractor
       additionalAmountType: (input.additionalAmountType as never) || null,
       gstAmount,
       tdsPercentage: input.tdsPercentage ?? null,
+      tdsSection: input.tdsSection || null,
       tdsAmount,
       tdsCalculationMode,
       tollAmount,
@@ -289,6 +294,7 @@ export async function updateSubcontractorBill(req: Request, id: string, input: U
       additionalAmountType: input.additionalAmountType !== undefined ? (input.additionalAmountType as never) || null : undefined,
       gstAmount: input.gstAmount,
       tdsPercentage: input.tdsPercentage !== undefined ? input.tdsPercentage : undefined,
+      tdsSection: input.tdsSection !== undefined ? input.tdsSection || null : undefined,
       tdsAmount,
       tdsCalculationMode,
       tollAmount: input.tollAmount,

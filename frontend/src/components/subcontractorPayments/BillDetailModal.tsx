@@ -54,6 +54,7 @@ export function BillDetailModal({ bill, onClose, readOnly }: { bill: Subcontract
   const [additionalAmountType, setAdditionalAmountType] = useState<AdditionalAmountType | ''>('');
   const [gstAmount, setGstAmount] = useState('');
   const [tdsPercentage, setTdsPercentage] = useState('');
+  const [tdsSection, setTdsSection] = useState('');
   const [tdsAmount, setTdsAmount] = useState('0');
   const [tdsMode, setTdsMode] = useState<TdsCalculationMode>('AUTO');
   const [tollAmount, setTollAmount] = useState('');
@@ -85,6 +86,7 @@ export function BillDetailModal({ bill, onClose, readOnly }: { bill: Subcontract
     setAdditionalAmountType(bill.additionalAmountType ?? '');
     setGstAmount(String(bill.gstAmount));
     setTdsPercentage(bill.tdsPercentage ? String(bill.tdsPercentage) : '');
+    setTdsSection(bill.tdsSection ?? '');
     setTdsAmount(String(bill.tdsAmount));
     setTdsMode(bill.tdsCalculationMode);
     setTollAmount(String(bill.tollAmount));
@@ -140,6 +142,7 @@ export function BillDetailModal({ bill, onClose, readOnly }: { bill: Subcontract
         additionalAmountType: additionalAmountType || undefined,
         gstAmount: gst,
         tdsPercentage: tdsPercentage ? Number(tdsPercentage) : undefined,
+        tdsSection: tdsSection.trim() || undefined,
         tdsAmount: tds,
         tdsCalculationMode: tdsMode,
         tollAmount: toll,
@@ -363,7 +366,11 @@ export function BillDetailModal({ bill, onClose, readOnly }: { bill: Subcontract
         </div>
 
         <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <label className="label">TDS Section</label>
+              {readOnly ? <p className="font-medium">{tdsSection || '—'}</p> : <input className="input" placeholder="e.g. 194C" value={tdsSection} onChange={(e) => setTdsSection(e.target.value)} />}
+            </div>
             <div>
               <label className="label">TDS Percentage</label>
               {readOnly ? (
