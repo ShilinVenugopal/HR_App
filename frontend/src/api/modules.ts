@@ -3318,3 +3318,82 @@ export const tdsDepositsApi = {
   summary: (financialYear: number, quarter: number) =>
     apiClient.get('/tds/deposits/summary', { params: { financialYear, quarter } }).then((r) => r.data.data as TdsDepositSummary),
 };
+
+// ─────────────────────────────────────────────────────────────────────────
+// TDS MANAGEMENT — TDS Reconciliation (Form 26AS/AIS)
+// ─────────────────────────────────────────────────────────────────────────
+
+export type TdsMatchStatusValue = 'MATCHED' | 'MISSING_IN_26AS' | 'MISSING_IN_BOOKS' | 'AMOUNT_MISMATCH' | 'DUPLICATE_ENTRY' | 'PENDING_VERIFICATION';
+
+export interface TdsReconciliationRecord {
+  id: string;
+  side: TdsPartyTypeValue;
+  financialYear: number;
+  receivableId?: string | null;
+  payableId?: string | null;
+  receivable?: { id: string; customerName: string; invoiceNumber?: string | null; invoiceDate?: string | null; tdsDeductedAmount: string | number } | null;
+  payable?: { id: string; partyType: TdsPartyTypeValue; partyName: string; invoiceNumber?: string | null; invoiceDate?: string | null; tdsDeductedAmount: string | number } | null;
+  statementPartyName?: string | null;
+  statementSection?: string | null;
+  statementAmount?: string | number | null;
+  statementDate?: string | null;
+  matchStatus: TdsMatchStatusValue;
+  verifiedBy?: { id: string; name: string } | null;
+  verifiedAt?: string | null;
+  remarks?: string | null;
+  createdAt: string;
+}
+
+export interface TdsReconciliationFilters {
+  side?: TdsPartyTypeValue;
+  financialYear?: number;
+  matchStatus?: TdsMatchStatusValue;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface Form26asRow {
+  partyName: string;
+  section?: string;
+  amount: number;
+  date?: string;
+}
+
+export interface TdsReconciliationImportResult {
+  batchId: string;
+  totalRows: number;
+  matched: number;
+  amountMismatch: number;
+  missingInBooks: number;
+  missingIn26as: number;
+  duplicate: number;
+}
+
+export interface TdsReconciliationDashboardSide {
+  booksTotal: number;
+  statementTotal: number;
+  difference: number;
+  statusCounts: Record<string, number>;
+}
+
+export interface TdsReconciliationDashboard {
+  financialYear: number;
+  receivable: TdsReconciliationDashboardSide;
+  payable: TdsReconciliationDashboardSide;
+}
+
+export const tdsReconciliationApi = {
+  list: (filters?: TdsReconciliationFilters) =>
+    apiClient
+      .get('/tds/reconciliation', { params: filters })
+      .then((r) => r.data as { data: TdsReconciliationRecord[]; meta: { total: number; page: number; pageSize: number; totalPages: number } }),
+  summary: (side: TdsPartyTypeValue, financialYear: number) =>
+    apiClient.get('/tds/reconciliation/summary', { params: { side, financialYear } }).then((r) => r.data.data as Record<string, number>),
+  dashboard: (financialYear: number) =>
+    apiClient.get('/tds/reconciliation/dashboard', { params: { financialYear } }).then((r) => r.data.data as TdsReconciliationDashboard),
+  import: (payload: { side: TdsPartyTypeValue; financialYear: number; fileName: string; rows: Form26asRow[] }) =>
+    apiClient.post('/tds/reconciliation/import', payload).then((r) => r.data.data as TdsReconciliationImportResult),
+  verify: (id: string, payload: { matchStatus?: TdsMatchStatusValue; remarks?: string }) =>
+    apiClient.patch(`/tds/reconciliation/${id}/verify`, payload).then((r) => r.data.data as TdsReconciliationRecord),
+  importHistory: () => apiClient.get('/tds/reconciliation/import-history').then((r) => r.data.data as TdsImportBatchRecord[]),
+};
