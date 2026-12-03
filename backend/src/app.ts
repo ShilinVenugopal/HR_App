@@ -59,6 +59,7 @@ import tdsPayableRoutes from './modules/tdsManagement/tdsPayable.routes';
 import tdsDashboardRoutes from './modules/tdsDashboard/tdsDashboard.routes';
 import tdsDepositsRoutes from './modules/tdsDeposits/tdsDeposits.routes';
 import tdsReconciliationRoutes from './modules/tdsReconciliation/tdsReconciliation.routes';
+import tdsReportsRoutes from './modules/tdsReports/tdsReports.routes';
 import vendorPaymentsRoutes from './modules/vendorPayments/vendorPayments.routes';
 import bankTransactionsRoutes from './modules/bankTransactions/bankTransactions.routes';
 import bankReconciliationRoutes from './modules/bankReconciliation/bankReconciliation.routes';
@@ -140,6 +141,7 @@ api.use('/tds/payable', tdsPayableRoutes);
 api.use('/tds/dashboard', tdsDashboardRoutes);
 api.use('/tds/deposits', tdsDepositsRoutes);
 api.use('/tds/reconciliation', tdsReconciliationRoutes);
+api.use('/tds/reports', tdsReportsRoutes);
 api.use('/tds/vendor-bills', vendorPaymentsRoutes);
 
 app.use(env.apiPrefix, api);

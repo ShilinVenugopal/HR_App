@@ -3397,3 +3397,55 @@ export const tdsReconciliationApi = {
     apiClient.patch(`/tds/reconciliation/${id}/verify`, payload).then((r) => r.data.data as TdsReconciliationRecord),
   importHistory: () => apiClient.get('/tds/reconciliation/import-history').then((r) => r.data.data as TdsImportBatchRecord[]),
 };
+
+// ─────────────────────────────────────────────────────────────────────────
+// TDS MANAGEMENT — TDS Summary & Reports
+// ─────────────────────────────────────────────────────────────────────────
+
+export interface TdsMonthWiseSummary {
+  month: number;
+  year: number;
+  label: string;
+  receivableTds: number;
+  vendorTds: number;
+  subcontractorTds: number;
+  total: number;
+}
+
+export interface TdsPartyWiseSummary {
+  partyName: string;
+  partyType: TdsPartyTypeValue;
+  totalTds: number;
+  recordCount: number;
+}
+
+export interface TdsSectionWiseSummary {
+  section: string;
+  totalTds: number;
+  recordCount: number;
+}
+
+export interface TdsSummaryReport {
+  fyStartYear: number;
+  fyLabel: string;
+  assessmentYear: number;
+  totals: {
+    totalReceivable: number;
+    totalVendor: number;
+    totalSubcontractor: number;
+    totalPayable: number;
+    grandTotal: number;
+  };
+  monthWise: TdsMonthWiseSummary[];
+  partyWise: TdsPartyWiseSummary[];
+  sectionWise: TdsSectionWiseSummary[];
+  reconciliation: {
+    receivable: Record<string, number>;
+    payable: Record<string, number>;
+  };
+}
+
+export const tdsReportsApi = {
+  summary: (fyStartYear: number, projectId?: string) =>
+    apiClient.get('/tds/reports/summary', { params: { fyStartYear, projectId } }).then((r) => r.data.data as TdsSummaryReport),
+};

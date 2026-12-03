@@ -41,6 +41,7 @@ import TdsReceivable from './pages/TdsReceivable';
 import TdsPayable from './pages/TdsPayable';
 import TdsDepositRegister from './pages/TdsDepositRegister';
 import TdsReconciliation from './pages/TdsReconciliation';
+import TdsSummaryReport from './pages/TdsSummaryReport';
 import VendorBills from './pages/VendorBills';
 import BankTransactions from './pages/BankTransactions';
 import BankReconciliation from './pages/BankReconciliation';
@@ -109,6 +110,7 @@ export default function App() {
           <Route path="/tds/vendor-bills" element={<VendorBills />} />
           <Route path="/tds/deposits" element={<TdsDepositRegister />} />
           <Route path="/tds/reconciliation" element={<TdsReconciliation />} />
+          <Route path="/tds/reports" element={<TdsSummaryReport />} />
           <Route path="/site-accounts" element={<SiteAccounts />} />
           <Route path="/site-accounts/:id" element={<SiteAccountDetail />} />
           <Route path="/cost-code-master" element={<CostCodeMaster />} />

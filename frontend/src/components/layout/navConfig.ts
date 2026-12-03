@@ -165,6 +165,7 @@ export const NAV_ITEMS: NavEntry[] = [
       { module: 'TDS_PAYABLE', label: 'TDS on Payables', path: '/tds/payable', icon: HandCoins },
       { module: 'TDS_DEPOSITS', label: 'TDS Deposit Register', path: '/tds/deposits', icon: Banknote },
       { module: 'TDS_RECONCILIATION', label: 'TDS Reconciliation', path: '/tds/reconciliation', icon: ListChecks },
+      { module: 'TDS_DASHBOARD', label: 'TDS Summary & Reports', path: '/tds/reports', icon: FileSpreadsheet },
     ],
   },
   { label: 'Cost Code Master', path: '/cost-code-master', icon: Tags, alwaysVisible: true },
