@@ -36,6 +36,7 @@ import GstSetoffCalculation from './pages/GstSetoffCalculation';
 import GstPaymentRegister from './pages/GstPaymentRegister';
 import GstReconciliation from './pages/GstReconciliation';
 import GstMonthlySummaryReport from './pages/GstMonthlySummaryReport';
+import TdsDashboard from './pages/TdsDashboard';
 import TdsReceivable from './pages/TdsReceivable';
 import TdsPayable from './pages/TdsPayable';
 import VendorBills from './pages/VendorBills';
@@ -100,6 +101,7 @@ export default function App() {
           <Route path="/gst/payments" element={<GstPaymentRegister />} />
           <Route path="/gst/reconciliation" element={<GstReconciliation />} />
           <Route path="/gst/reports/monthly-summary" element={<GstMonthlySummaryReport />} />
+          <Route path="/tds/dashboard" element={<TdsDashboard />} />
           <Route path="/tds/receivable" element={<TdsReceivable />} />
           <Route path="/tds/payable" element={<TdsPayable />} />
           <Route path="/tds/vendor-bills" element={<VendorBills />} />

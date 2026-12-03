@@ -3217,3 +3217,41 @@ export const tdsPayableApi = {
     apiClient.post('/tds/payable/bulk-import', payload).then((r) => r.data.data as TdsBulkImportResult),
   importHistory: () => apiClient.get('/tds/payable/import-history').then((r) => r.data.data as TdsImportBatchRecord[]),
 };
+
+// ─────────────────────────────────────────────────────────────────────────
+// TDS MANAGEMENT — TDS Dashboard
+// ─────────────────────────────────────────────────────────────────────────
+
+export interface TdsDashboardFilters {
+  projectId?: string;
+  financialYear?: number;
+}
+
+export interface TdsDashboardSummary {
+  financialYear: number;
+  receivable: {
+    totalTdsDeducted: number;
+    totalInvoiceAmount: number;
+    totalPaymentReceived: number;
+    recordCount: number;
+    reconciliation: Record<string, number>;
+  };
+  payable: {
+    totalDeductedFromVendors: number;
+    totalDeductedFromSubcontractors: number;
+    totalPayableToItDept: number;
+    vendorRecordCount: number;
+    subcontractorRecordCount: number;
+    reconciliation: Record<string, number>;
+  };
+  deposits: {
+    totalDeposited: number;
+    pendingDeposits: number;
+    interest: number;
+    lateFees: number;
+  };
+}
+
+export const tdsDashboardApi = {
+  get: (filters?: TdsDashboardFilters) => apiClient.get('/tds/dashboard', { params: filters }).then((r) => r.data.data as TdsDashboardSummary),
+};
